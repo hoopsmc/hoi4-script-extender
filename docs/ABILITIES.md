@@ -1,12 +1,12 @@
 # Abilities for mod authors
 
-Use the Windows x64 build for **1.20.3.0.ffbb (02c5)** in single player. Copy `hse_present.txt` and each `hse_feature_<module>.txt` you need from `demo-mod/*/common/scripted_triggers/` into your mod unchanged. They answer no until the extender recognizes the game and enables the feature. Put a fallback in `else`.
+Use the Windows x64 build for **1.20.3.0.ffbb (02c5)**. Copy `hse_present.txt` and each `hse_feature_<module>.txt` you need from `demo-mod/*/common/scripted_triggers/` into your mod unchanged. They answer no until the extender recognizes the game and enables the feature. Put a fallback in `else`.
 
 Use an unpacked mod. In a zipped mod all `hse_` trigger files still answer no, even when the extender fires the on-actions. A fallback can then run alongside the on-action.
 
 Most flags take effect after a game hour. Advance the clock before checking them. The game saves flags, so a flag left in place can take effect again after the extender returns. Script effects already carried out can persist without it.
 
-Remove the extender before multiplayer. An installed feature can answer yes there even when its hourly work stops. File edits can still apply and their effect on the checksum is unverified.
+Multiplayer: every player needs the same version of the extender and the same mods. This is new and not tested yet. In 0.1.0 the effects pause in shared games.
 
 “Seen in the game” means an earlier run exercised that feature. It does not certify every version or combination of mods. The other entries have offline coverage only. The tables come from [abilities.json](abilities.json).
 
