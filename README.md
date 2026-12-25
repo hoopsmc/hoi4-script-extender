@@ -85,11 +85,11 @@ Give a country one percentage point of war support after each land battle it win
 
 ```
 on_actions = {
-    hse_on_battle_won = {
-        effect = {
-            add_war_support = 0.01
-        }
+  hse_on_battle_won = {
+    effect = {
+      add_war_support = 0.01
     }
+  }
 }
 ```
 
@@ -148,9 +148,11 @@ cargo test --release --locked
 python scripts/abilities.py `
   --check
 cargo test --release --locked `
-  --manifest-path setup/Cargo.toml
+  --manifest-path `
+  setup/Cargo.toml
 cargo build --release --locked `
-  --manifest-path setup/Cargo.toml
+  --manifest-path `
+  setup/Cargo.toml
 python scripts/package.py
 ```
 
