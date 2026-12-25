@@ -1,0 +1,27 @@
+[package]
+name = "hoi4-script-extender-setup"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "One file, one double click: puts the HOI4 Script Extender into the game folder"
+publish = false
+
+[lib]
+name = "setup"
+
+[[bin]]
+name = "HOI4-Script-Extender-Setup"
+path = "src/main.rs"
+
+[dependencies.windows-sys]
+version = "0.59"
+features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Com", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"]
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = true
+
+# Its own project, because it carries the finished extender inside.
+[workspace]

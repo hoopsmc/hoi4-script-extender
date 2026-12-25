@@ -1,0 +1,197 @@
+//! The abilities of the extender. Each one is a module that is switched on by itself.
+//!
+//! A module that cannot be switched on leaves the game untouched at its places, its trigger keeps
+//! saying "no", and the other modules work on.
+
+use crate::build_table::Build;
+use crate::{insertions, native};
+#[cfg(feature = "general")]
+use crate::{
+    battle_orders, battles, border, captures, construction, decisions, divisions, drop, focus,
+    focus_start, ground, lines, map, messages, naval, province_terrain, technology,
+    time, trade, tunnel, war_goals,
+};
+
+pub struct Module {
+    /// The name in the log.
+    pub name: &'static str,
+    /// The trigger that says "yes" while the module works.
+    pub trigger: &'static str,
+    /// Checks the module's own places and changes all of them, or none.
+    pub install: unsafe fn(usize, &Build) -> Result<(), String>,
+    pub uninstall: unsafe fn(),
+}
+
+pub const MODULES: &[Module] = &[
+    #[cfg(feature = "general")]
+    Module {
+        name: "province_captured",
+        trigger: "hse_feature_province_captured",
+        install: captures::install,
+        uninstall: captures::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "map",
+        trigger: "hse_feature_map",
+        install: map::install,
+        uninstall: map::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "border",
+        trigger: "hse_feature_border",
+        install: border::install,
+        uninstall: border::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "ground",
+        trigger: "hse_feature_ground",
+        install: ground::install,
+        uninstall: ground::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "province_terrain",
+        trigger: "hse_feature_province_terrain",
+        install: province_terrain::install,
+        uninstall: province_terrain::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "battles",
+        trigger: "hse_feature_battles",
+        install: battles::install,
+        uninstall: battles::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "technology",
+        trigger: "hse_feature_technology",
+        install: technology::install,
+        uninstall: technology::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "focus",
+        trigger: "hse_feature_focus",
+        install: focus::install,
+        uninstall: focus::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "focus_start",
+        trigger: "hse_feature_focus_start",
+        install: focus_start::install,
+        uninstall: focus_start::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "construction",
+        trigger: "hse_feature_construction",
+        install: construction::install,
+        uninstall: construction::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "divisions",
+        trigger: "hse_feature_divisions",
+        install: divisions::install,
+        uninstall: divisions::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "naval",
+        trigger: "hse_feature_naval",
+        install: naval::install,
+        uninstall: naval::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "decisions",
+        trigger: "hse_feature_decisions",
+        install: decisions::install,
+        uninstall: decisions::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "time",
+        trigger: "hse_feature_time",
+        install: time::install,
+        uninstall: time::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "battle_orders",
+        trigger: "hse_feature_battle_orders",
+        install: battle_orders::install,
+        uninstall: battle_orders::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "messages",
+        trigger: "hse_feature_messages",
+        install: messages::install,
+        uninstall: messages::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "lines",
+        trigger: "hse_feature_lines",
+        install: lines::install,
+        uninstall: lines::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "tunnel",
+        trigger: "hse_feature_tunnel",
+        install: tunnel::install,
+        uninstall: tunnel::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "drop",
+        trigger: "hse_feature_drop",
+        install: drop::install,
+        uninstall: drop::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "trade",
+        trigger: "hse_feature_trade",
+        install: trade::install,
+        uninstall: trade::uninstall,
+    },
+    Module {
+        name: "insertions",
+        trigger: "hse_feature_insertions",
+        install: insertions::install,
+        uninstall: insertions::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "war_goals",
+        trigger: "hse_feature_war_goals",
+        install: war_goals::install,
+        uninstall: war_goals::uninstall,
+    },
+    Module {
+        name: "native",
+        trigger: "hse_feature_native",
+        install: native::install,
+        uninstall: native::uninstall,
+    },
+];
+
+/// Switches on what works. Returns each module with the reason when it stays off.
+///
+/// # Safety
+/// The game at `base` must be this build, and must not run yet.
+pub unsafe fn install(
+    modules: &'static [Module],
+    base: usize,
+    build: &Build,
+) -> Vec<(&'static Module, Result<(), String>)> {
+    modules.iter().map(|module| (module, unsafe { (module.install)(base, build) })).collect()
+}

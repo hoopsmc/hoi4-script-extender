@@ -1,0 +1,26 @@
+name: build
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked --examples
+      - run: cargo build --release --locked
+      - run: cargo test --release --locked
+      - run: python scripts/abilities.py --check
+      - run: cargo test --release --locked
+        working-directory: setup
+      - run: cargo build --release --locked
+        working-directory: setup
+      - run: python scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/*
+          if-no-files-found: error

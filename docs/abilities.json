@@ -1,0 +1,241 @@
+{
+ "game": "1.20.3.0.ffbb (02c5), Windows, single player",
+ "present": "hse_present",
+ "groups": [
+  {
+   "group": "Moments",
+   "about": "On_actions that the extender runs. \"Time only\" means: not for changes made by script while the game is paused.",
+   "abilities": [
+    {
+     "what": "A province changes controller",
+     "script": "`hse_on_province_captured`",
+     "trigger": "hse_feature_province_captured",
+     "notes": "ROOT new controller, FROM old, FROM.FROM state. Advancing troops, not decisions, events, console or peace. Not in closed states. Time only",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Land battle starts, is won, is lost",
+     "script": "`hse_on_battle_started`, `_won`, `_lost`",
+     "trigger": "hse_feature_battles",
+     "notes": "Once per country of a side. ROOT country, FROM first enemy, FROM.FROM state. Time only",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Technology finished",
+     "script": "`hse_on_technology_finished`, `..._finished_<technology>`",
+     "trigger": "hse_feature_technology",
+     "notes": "ROOT country. Time only",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Focus chosen",
+     "script": "`hse_on_focus_started`, `..._started_<focus>`",
+     "trigger": "hse_feature_focus_start",
+     "notes": "ROOT country. A choice made in pause arrives after the next hour",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Focus finished",
+     "script": "`hse_on_focus_finished`, `..._finished_<focus>`",
+     "trigger": "hse_feature_focus",
+     "notes": "ROOT country, after the reward. Time only",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Building level finished",
+     "script": "`hse_on_building_finished`, `..._finished_<building>`",
+     "trigger": "hse_feature_construction",
+     "notes": "ROOT builder, FROM state, once per level. Time only",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Building destroyed",
+     "script": "`hse_on_building_destroyed`, `..._destroyed_<building>`",
+     "trigger": "hse_feature_construction",
+     "notes": "ROOT country holding the location, FROM state. Damage left no working level. Whether bombing counts is open. Time only",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Division destroyed in battle or deployed",
+     "script": "`hse_on_division_destroyed`, `hse_on_division_deployed`",
+     "trigger": "hse_feature_divisions",
+     "notes": "ROOT its country. Destroyed: time only",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Ship sunk",
+     "script": "`hse_on_ship_sunk`",
+     "trigger": "hse_feature_naval",
+     "notes": "ROOT owner of the ship, FROM the sinker. Time only",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Naval battle won or lost",
+     "script": "`hse_on_naval_battle_won`, `_lost`",
+     "trigger": "hse_feature_naval",
+     "notes": "Once per country of a side, FROM first enemy. Time only",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Decision taken",
+     "script": "`hse_on_decision_taken`, `..._taken_<decision>`",
+     "trigger": "hse_feature_decisions",
+     "notes": "ROOT country. Player, AI and script activation",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Trade ordered",
+     "script": "`hse_on_trade_made`",
+     "trigger": "hse_feature_trade",
+     "notes": "ROOT buyer, FROM seller. A changed amount is reported again. Not for trade made by script",
+     "state": "seen in the game"
+    },
+    {
+     "what": "States of a war goal",
+     "script": "`set_country_flag = hse_read_war_goals` in `on_declare_war`. For each state, `hse_on_war_goal_state` and `..._state_<type>`",
+     "trigger": "hse_feature_war_goals",
+     "notes": "ROOT country, FROM enemy, FROM.FROM state. `hse_on_war_goals_read` fires once per enemy targeted by a war goal, after its states, without FROM.FROM. A goal can name zero states. A country with no goals in active wars gets no on-actions",
+     "state": "seen in the game"
+    }
+   ]
+  },
+  {
+   "group": "World",
+   "about": "The map follows the flags. Clearing a flag brings the old state back (a way closes instead).",
+   "abilities": [
+    {
+     "what": "Close or open a state",
+     "script": "`set_state_flag = hse_closed` or `hse_open` (state scope)",
+     "trigger": "hse_feature_map",
+     "notes": "Closed wins",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Change a state's terrain",
+     "script": "`set_state_flag = hse_terrain_<category>` (state scope)",
+     "trigger": "hse_feature_map",
+     "notes": "Use a land terrain such as `marsh`. A campaign log confirmed the change and restoration in all seven provinces of Iceland. Competing terrain requests for one state cancel each other",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Change one province's terrain",
+     "script": "`set_global_flag = hse_terrain_<province>_<category>`",
+     "trigger": "hse_feature_province_terrain",
+     "notes": "Overrides the state's terrain. Different requests for one province cancel each other",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Close a border",
+     "script": "`set_global_flag = hse_border_closed_<a>_<b>`",
+     "trigger": "hse_feature_border",
+     "notes": "Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Open an impassable border",
+     "script": "`set_global_flag = hse_border_open_<a>_<b>`",
+     "trigger": "hse_feature_border",
+     "notes": "Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Colour the ground of a state",
+     "script": "`set_state_flag = { flag = hse_ground_burned value = 60 }` in state scope. Also `hse_ground_frost` or `hse_ground_dark`",
+     "trigger": "hse_feature_ground",
+     "notes": "Cosmetic. Set tint strength with `value` (20% to 90% in steps of 10 percentage points). Burned takes priority over frost, then dark. Near the coast, shallow water can show stepped edges",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Pulse a red or blue glow at the edge of a state",
+     "script": "`set_state_flag = hse_ground_glow_red` or `hse_ground_glow_blue` (state scope)",
+     "trigger": "hse_feature_ground",
+     "notes": "One strength. Red takes priority over blue. Both override ground tints. Both colours were visible near and far over Brandenburg and Saxony. The pulse is subtle",
+     "state": "seen in the game"
+    },
+    {
+     "what": "Way between far provinces (experimental)",
+     "script": "`set_global_flag = hse_way_<a>_<b>`",
+     "trigger": "hse_feature_tunnel",
+     "notes": "Unknown whether AI, pathfinding and supply use it. A closed border wins. Clearing the way leaves an impassable border",
+     "state": "tested without the game"
+    }
+   ]
+  },
+  {
+   "group": "Rules and screen",
+   "about": "",
+   "abilities": [
+    {
+     "what": "Lock the game speed",
+     "script": "`set_global_flag = { flag = hse_speed value = 3 }`",
+     "trigger": "hse_feature_time",
+     "notes": "Value 1 to 5, set each hour. Conflicting speeds leave the current speed alone",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Pause once",
+     "script": "`set_global_flag = hse_pause`",
+     "trigger": "hse_feature_time",
+     "notes": "The flag is cleared",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Hide or replace the date",
+     "script": "`set_global_flag = hse_date_hidden` or `hse_date_text_<loc key>`",
+     "trigger": "hse_feature_time",
+     "notes": "Hidden wins. Two different text keys leave the normal date. Refreshes with the top bar",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Retreat from all land battles",
+     "script": "`set_country_flag = hse_battle_retreat` (country scope)",
+     "trigger": "hse_feature_battle_orders",
+     "notes": "Organisation to 0 once. Simultaneous win and retreat requests clear both flags without acting",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Win all land battles",
+     "script": "`set_country_flag = hse_battle_win` (country scope)",
+     "trigger": "hse_feature_battle_orders",
+     "notes": "Enemy organisation to 0 once, reserves included. A simultaneous retreat cancels both",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Plan a parachute landing",
+     "script": "`set_country_flag = hse_drop_<province>` (country scope)",
+     "trigger": "hse_feature_drop",
+     "notes": "Paratroopers of one army that stand on an air base get the target. The lowest target number is considered first. Failures are logged",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Change strength or organisation in battle",
+     "script": "`set_country_flag = { flag = hse_battle_strength value = 20 }` or `hse_battle_organisation`",
+     "trigger": "hse_feature_battle_orders",
+     "notes": "Percent of each fighting division's maximum, may be negative. Once",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Hide messages",
+     "script": "`set_global_flag = hse_messages_hidden` or `hse_diplomatic_messages_hidden`, also with your own ending such as `_mymod`. Set it before an effect and clear it after",
+     "trigger": "hse_feature_messages",
+     "notes": "After the first game hour since launch, the extender checks the flags as messages arrive. Event windows, including `news_event`, stay visible. A hidden request may time out unseen",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Production lines down to 0 factories",
+     "script": "`set_global_flag = hse_lines_can_stop`",
+     "trigger": "hse_feature_lines",
+     "notes": "Lets the \"-\" button reach 0",
+     "state": "tested without the game"
+    },
+    {
+     "what": "Change a window or other text file of the game without replacing it",
+     "script": "a file in `hse/insertions/` of your mod, see [insertions](#insertions)",
+     "trigger": "hse_feature_insertions",
+     "notes": "Several mods can change the same file. A piece without its place is named in the log. Not for zipped mods",
+     "state": "seen in the game"
+    }
+   ]
+  }
+ ]
+}

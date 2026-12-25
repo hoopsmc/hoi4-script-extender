@@ -1,0 +1,12 @@
+﻿l_english:
+ hse_demo_category:0 "Script Extender Demo"
+ hse_demo_category_desc:0 "Provinces taken in the whole world since the start: §Y[?global.hse_demo_captures|0]§!\n\nThe game has no event for a single province. This number comes from the HOI4 Script Extender. It stays at 0 without it."
+ hse_demo_reset:0 "Start counting again"
+ hse_demo_reset_desc:0 "Sets the number to 0. The next province you take or lose shows its message again."
+ hse_demo_needs_extender:0 "The HOI4 Script Extender is running"
+ hse_demo.1.t:0 "Script Extender Demo"
+ hse_demo.1.yes:0 "§GThe HOI4 Script Extender is running.§!\n\nTake or lose a province in a war and this mod tells you about it. The decision category §YScript Extender Demo§! counts every province taken in the world."
+ hse_demo.1.no:0 "§RThe HOI4 Script Extender is not running.§!\n\nThe game and this mod work normally, but nothing will be counted. The extender may be missing, or it does not know this version of the game."
+ hse_demo.2.t:0 "Province Taken"
+ hse_demo.2.d:0 "[hse_demo_taker.GetName] took a province from [hse_demo_loser.GetName] in [hse_demo_state.GetName].\n\nThe engine sent this moment to the script. Plain modding has no such event."
+ hse_demo.ok:0 "Good"

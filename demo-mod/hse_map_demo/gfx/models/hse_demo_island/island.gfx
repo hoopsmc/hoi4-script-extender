@@ -1,0 +1,6 @@
+objectTypes = {
+	pdxmesh = {
+		name = "hse_demo_island_mesh"
+		file = "gfx/models/hse_demo_island/island.mesh"
+	}
+}

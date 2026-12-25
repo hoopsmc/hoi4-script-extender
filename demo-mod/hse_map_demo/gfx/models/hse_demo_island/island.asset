@@ -1,0 +1,4 @@
+entity = {
+	name = "hse_demo_island_entity"
+	pdxmesh = "hse_demo_island_mesh"
+}

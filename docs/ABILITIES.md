@@ -1,0 +1,166 @@
+# Abilities for mod authors
+
+Use the Windows x64 build for **1.20.3.0.ffbb (02c5)** in single player. Copy `hse_present.txt` and each `hse_feature_<module>.txt` you need from `demo-mod/*/common/scripted_triggers/` into your mod unchanged. They answer no until the extender recognizes the game and enables the feature. Put a fallback in `else`.
+
+Use an unpacked mod. In a zipped mod all `hse_` trigger files still answer no, even when the extender fires the on-actions. A fallback can then run alongside the on-action.
+
+Most flags take effect after a game hour. Advance the clock before checking them. The game saves flags, so a flag left in place can take effect again after the extender returns. Script effects already carried out can persist without it.
+
+Remove the extender before multiplayer. An installed feature can answer yes there even when its hourly work stops. File edits can still apply and their effect on the checksum is unverified.
+
+“Seen in the game” means an earlier run exercised that feature. It does not certify every version or combination of mods. The other entries have offline coverage only. The tables come from [abilities.json](abilities.json).
+
+## Moments
+
+<!-- Moments -->
+
+On_actions that the extender runs. "Time only" means: not for changes made by script while the game is paused.
+
+| What it does | Line of script | Stub trigger | What to know | State |
+|---|---|---|---|---|
+| A province changes controller | `hse_on_province_captured` | `hse_feature_province_captured` | ROOT new controller, FROM old, FROM.FROM state. Advancing troops, not decisions, events, console or peace. Not in closed states. Time only | seen in the game |
+| Land battle starts, is won, is lost | `hse_on_battle_started`, `_won`, `_lost` | `hse_feature_battles` | Once per country of a side. ROOT country, FROM first enemy, FROM.FROM state. Time only | seen in the game |
+| Technology finished | `hse_on_technology_finished`, `..._finished_<technology>` | `hse_feature_technology` | ROOT country. Time only | tested without the game |
+| Focus chosen | `hse_on_focus_started`, `..._started_<focus>` | `hse_feature_focus_start` | ROOT country. A choice made in pause arrives after the next hour | seen in the game |
+| Focus finished | `hse_on_focus_finished`, `..._finished_<focus>` | `hse_feature_focus` | ROOT country, after the reward. Time only | tested without the game |
+| Building level finished | `hse_on_building_finished`, `..._finished_<building>` | `hse_feature_construction` | ROOT builder, FROM state, once per level. Time only | tested without the game |
+| Building destroyed | `hse_on_building_destroyed`, `..._destroyed_<building>` | `hse_feature_construction` | ROOT country holding the location, FROM state. Damage left no working level. Whether bombing counts is open. Time only | tested without the game |
+| Division destroyed in battle or deployed | `hse_on_division_destroyed`, `hse_on_division_deployed` | `hse_feature_divisions` | ROOT its country. Destroyed: time only | tested without the game |
+| Ship sunk | `hse_on_ship_sunk` | `hse_feature_naval` | ROOT owner of the ship, FROM the sinker. Time only | seen in the game |
+| Naval battle won or lost | `hse_on_naval_battle_won`, `_lost` | `hse_feature_naval` | Once per country of a side, FROM first enemy. Time only | seen in the game |
+| Decision taken | `hse_on_decision_taken`, `..._taken_<decision>` | `hse_feature_decisions` | ROOT country. Player, AI and script activation | seen in the game |
+| Trade ordered | `hse_on_trade_made` | `hse_feature_trade` | ROOT buyer, FROM seller. A changed amount is reported again. Not for trade made by script | seen in the game |
+| States of a war goal | `set_country_flag = hse_read_war_goals` in `on_declare_war`. For each state, `hse_on_war_goal_state` and `..._state_<type>` | `hse_feature_war_goals` | ROOT country, FROM enemy, FROM.FROM state. `hse_on_war_goals_read` fires once per enemy targeted by a war goal, after its states, without FROM.FROM. A goal can name zero states. A country with no goals in active wars gets no on-actions | seen in the game |
+
+## World
+
+<!-- World -->
+
+The map follows the flags. Clearing a flag brings the old state back (a way closes instead).
+
+| What it does | Line of script | Stub trigger | What to know | State |
+|---|---|---|---|---|
+| Close or open a state | `set_state_flag = hse_closed` or `hse_open` (state scope) | `hse_feature_map` | Closed wins | seen in the game |
+| Change a state's terrain | `set_state_flag = hse_terrain_<category>` (state scope) | `hse_feature_map` | Use a land terrain such as `marsh`. A campaign log confirmed the change and restoration in all seven provinces of Iceland. Competing terrain requests for one state cancel each other | seen in the game |
+| Change one province's terrain | `set_global_flag = hse_terrain_<province>_<category>` | `hse_feature_province_terrain` | Overrides the state's terrain. Different requests for one province cancel each other | seen in the game |
+| Close a border | `set_global_flag = hse_border_closed_<a>_<b>` | `hse_feature_border` | Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check | seen in the game |
+| Open an impassable border | `set_global_flag = hse_border_open_<a>_<b>` | `hse_feature_border` | Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified | seen in the game |
+| Colour the ground of a state | `set_state_flag = { flag = hse_ground_burned value = 60 }` in state scope. Also `hse_ground_frost` or `hse_ground_dark` | `hse_feature_ground` | Cosmetic. Set tint strength with `value` (20% to 90% in steps of 10 percentage points). Burned takes priority over frost, then dark. Near the coast, shallow water can show stepped edges | seen in the game |
+| Pulse a red or blue glow at the edge of a state | `set_state_flag = hse_ground_glow_red` or `hse_ground_glow_blue` (state scope) | `hse_feature_ground` | One strength. Red takes priority over blue. Both override ground tints. Both colours were visible near and far over Brandenburg and Saxony. The pulse is subtle | seen in the game |
+| Way between far provinces (experimental) | `set_global_flag = hse_way_<a>_<b>` | `hse_feature_tunnel` | Unknown whether AI, pathfinding and supply use it. A closed border wins. Clearing the way leaves an impassable border | tested without the game |
+
+## Rules and screen
+
+<!-- Rules and screen -->
+
+
+
+| What it does | Line of script | Stub trigger | What to know | State |
+|---|---|---|---|---|
+| Lock the game speed | `set_global_flag = { flag = hse_speed value = 3 }` | `hse_feature_time` | Value 1 to 5, set each hour. Conflicting speeds leave the current speed alone | tested without the game |
+| Pause once | `set_global_flag = hse_pause` | `hse_feature_time` | The flag is cleared | tested without the game |
+| Hide or replace the date | `set_global_flag = hse_date_hidden` or `hse_date_text_<loc key>` | `hse_feature_time` | Hidden wins. Two different text keys leave the normal date. Refreshes with the top bar | tested without the game |
+| Retreat from all land battles | `set_country_flag = hse_battle_retreat` (country scope) | `hse_feature_battle_orders` | Organisation to 0 once. Simultaneous win and retreat requests clear both flags without acting | tested without the game |
+| Win all land battles | `set_country_flag = hse_battle_win` (country scope) | `hse_feature_battle_orders` | Enemy organisation to 0 once, reserves included. A simultaneous retreat cancels both | tested without the game |
+| Plan a parachute landing | `set_country_flag = hse_drop_<province>` (country scope) | `hse_feature_drop` | Paratroopers of one army that stand on an air base get the target. The lowest target number is considered first. Failures are logged | tested without the game |
+| Change strength or organisation in battle | `set_country_flag = { flag = hse_battle_strength value = 20 }` or `hse_battle_organisation` | `hse_feature_battle_orders` | Percent of each fighting division's maximum, may be negative. Once | tested without the game |
+| Hide messages | `set_global_flag = hse_messages_hidden` or `hse_diplomatic_messages_hidden`, also with your own ending such as `_mymod`. Set it before an effect and clear it after | `hse_feature_messages` | After the first game hour since launch, the extender checks the flags as messages arrive. Event windows, including `news_event`, stay visible. A hidden request may time out unseen | tested without the game |
+| Production lines down to 0 factories | `set_global_flag = hse_lines_can_stop` | `hse_feature_lines` | Lets the "-" button reach 0 | tested without the game |
+| Change a window or other text file of the game without replacing it | a file in `hse/insertions/` of your mod, see [insertions](#insertions) | `hse_feature_insertions` | Several mods can change the same file. A piece without its place is named in the log. Not for zipped mods | seen in the game |
+
+## Insertions
+
+Put your changes in `hse/insertions/<any name>.txt` in your mod. Use a relative path to a game data file such as `interface/alerts.gui`, `common/ideas/my_ideas.txt` or `gfx/FX/pdxmap.shader`. The extender reads the file from the game or an active mod. It rejects absolute paths, parent folders, saves and its own `hse_` trigger files.
+
+A syntax error skips the entire insertion file. Check the log for the line number.
+
+An optional `in` line tells the extender where to start searching. Use `before` or `after` instead of `replace` to keep the lines you found. Use `append` without `find` to add lines at the end of the file.
+
+```
+file interface/alerts.gui
+in name = "global_alerticon_window"
+find
+	spriteType = "GFX_global_alert_icons"
+replace
+	spriteType = "GFX_global_alert_icons_no_backgrounds"
+end
+```
+
+### Changing a window by the name of an element
+
+In interface files, name the element to keep the change working when another mod rearranges the window. The `of` lines apply to one change. Repeat them before each `move`, `set` or `add`.
+
+```
+file interface/alerts.gui
+of global_alerticon_window
+of red_alert_glow
+move 4 3
+of global_alerticon_window
+of red_alert_glow
+set scale = 0.8
+of global_alerticon_window
+add
+	iconType = {
+		name = "signal_stack"
+		spriteType = "GFX_global_alert_stack"
+		position = { x = -3 y = -2 }
+		alwaystransparent = yes
+	}
+end
+```
+
+| Line | What it does | When the element is not there |
+|---|---|---|
+| `of name` | Names the element. Several lines lead from an element to one inside it. A part without a name, such as `background = { ... }`, is the last step by its key | |
+| `set key = value` | Gives it a value, new or changed | nothing to change, not missing |
+| `move x y` | Moves it from where it is now | nothing to change, not missing |
+| `add` to `end` | Puts new elements inside. An identical group of named elements goes in once. If some names are taken or a definition differs, the group counts as missing | counts as missing |
+
+- Part names are shared across mods. Use your mod’s prefix, for example `part signal_alerts` with `hse_missing_signal_alerts`.
+- When two mods set the same property or move the same element, the first change stays. A different request counts as missing. See [how to tell the player](INTERFACE.md#telling-the-player-what-is-missing).
+- The extender takes the first element with the name. Name the window first when a name such as `icon` occurs often. `move` needs whole numbers that fit in a signed 32-bit integer before and after the move. New elements come last in the window, so they are drawn on top.
+- **Without the extender:** the window of the game or of the other mod stays as it is.
+
+## Examples
+
+Moments: the block runs with the extender, the weekly pulse stands in without it.
+
+```
+on_actions = {
+	hse_on_battle_won = {
+		effect = { add_to_variable = { victories = 1 } }
+	}
+	on_weekly = {
+		effect = {
+			if = {
+				limit = { NOT = { hse_feature_battles = yes } has_war = yes }
+				add_to_variable = { victories = 0.25 }
+			}
+		}
+	}
+}
+```
+
+World: an effect for an event or a decision.
+
+```
+if = {
+	limit = { hse_feature_map = yes }
+	64 = { set_state_flag = hse_closed }
+}
+else = {
+	64 = { damage_building = { type = infrastructure damage = 3 } }
+}
+```
+
+Rules and screen: an effect in country scope.
+
+```
+if = {
+	limit = { hse_feature_battle_orders = yes }
+	set_country_flag = hse_battle_retreat
+}
+else = {
+	army_experience = 10
+}
+```

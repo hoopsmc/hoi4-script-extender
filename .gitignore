@@ -1,0 +1,4 @@
+/target
+/setup/target
+/dist
+__pycache__/
