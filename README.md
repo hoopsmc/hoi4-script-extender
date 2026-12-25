@@ -34,42 +34,148 @@
 
 ## What a mod can do
 
+Each picture is a recording of the running game. The line below the text is the script that does it.
+
 <table>
   <tr>
     <td>
-      <a href="docs/images/abruzzo-and-lazio.png"><img src="docs/images/card-ground.webp" width="320" align="left" alt="Burned ground and frost on the map around Ancona"></a>
-      <b>Colour the ground</b><br>
-      A state flag covers a state in ash, frost or shadow. Here burned ground meets frost in central Italy.<br><br><i>Seen in the game.</i>
+      <a href="docs/images/two.webp"><img src="docs/images/two.webp" width="320" align="left" alt="A red glow around Berlin and a blue glow around Dresden light up on the map"></a>
+      <b>Give each side a colour</b><br>
+      Brandenburg glows red and Saxony blue. Where they meet the light mixes.
+      <pre>64 = { set_state_flag =
+  hse_ground_glow_red }
+65 = { set_state_flag =
+  hse_ground_glow_blue }</pre>
     </td>
   </tr>
   <tr>
     <td>
-      <b>Mark an objective</b><br>
-      A red or blue glow pulses at the edge of a state. Here Brandenburg is red and Saxony blue.<br><br><i>Seen in the game.</i>
+      <a href="docs/images/war.webp"><img src="docs/images/war.webp" width="320" align="left" alt="In Ethiopia states glow red as battles start, and one turns to ash when its battle is won"></a>
+      <b>Let the land answer to the war</b><br>
+      New on-actions report every battle. Here a state in Ethiopia glows red when a battle starts in it and turns to ash when the battle is won.
+      <pre>hse_on_battle_started = {
+  effect = { FROM.FROM = {
+    set_state_flag =
+      hse_ground_glow_red
+  } }
+}</pre>
     </td>
   </tr>
   <tr>
     <td>
+      <a href="docs/images/frost.webp"><img src="docs/images/frost.webp" width="320" align="left" alt="Frost covers Italy from the Alps to the south"></a>
+      <b>Let winter arrive</b><br>
+      Frost comes down Italy, one state after the other. A mod sets a flag and clears it in spring.
+      <pre>158 = { set_state_flag = {
+  flag = hse_ground_frost
+  value = 80
+} }</pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <a href="docs/images/ultimatum.webp"><img src="docs/images/ultimatum.webp" width="320" align="left" alt="Red and blue light on both sides of the Rhine"></a>
+      <b>Show a border before it breaks</b><br>
+      Blue on one bank of the Rhine, red on the other. The player sees the crisis before the ultimatum arrives.
+      <pre>42 = { set_state_flag =
+  hse_ground_glow_red }
+28 = { set_state_flag =
+  hse_ground_glow_blue }</pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <a href="docs/images/burned.webp"><img src="docs/images/burned.webp" width="320" align="left" alt="Burned ground spreads across Spain, seen from near"></a>
+      <b>Leave burned ground behind</b><br>
+      Fire crosses Spain from the south. The ash follows hills, rivers and roads.
+      <pre>41 = { set_state_flag = {
+  flag = hse_ground_burned
+  value = 80
+} }</pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <a href="docs/images/closed.webp"><img src="docs/images/closed.webp" width="320" align="left" alt="Red states along the front in Ethiopia turn blue when the front closes"></a>
+      <b>Close a front</b><br>
+      Red states are fighting. Then the script closes the states along the front and paints them blue. No new battle begins there.
+      <pre>842 = { set_state_flag =
+  hse_closed }</pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <a href="docs/images/rome.webp"><img src="docs/images/rome.webp" width="320" align="left" alt="Frost covers the land around Rome"></a>
+      <b>Cover a city in frost</b><br>
+      The same winter from near, as it reaches Rome.
+      <pre>2 = { set_state_flag = {
+  flag = hse_ground_frost
+  value = 80
+} }</pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <a href="docs/images/london.webp"><img src="docs/images/london.webp" width="320" align="left" alt="Darkness spreads from London to Wales"></a>
+      <b>Turn the lights out</b><br>
+      Darkness starts in London and moves west.
+      <pre>126 = { set_state_flag = {
+  flag = hse_ground_dark
+  value = 80
+} }</pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <a href="docs/images/date.webp"><img src="docs/images/date.webp" width="320" align="left" alt="The date in the top bar reads Siege, day 1, then day 2"></a>
+      <b>Write your own date</b><br>
+      The top bar shows a text of the mod instead of the date.
+      <pre>set_global_flag =
+  hse_date_text_siege_day_1</pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <a href="docs/images/speed.webp"><img src="docs/images/speed.webp" width="320" align="left" alt="The pointer presses the speed button and the speed does not change"></a>
+      <b>Hold the game speed</b><br>
+      The player presses the button and the speed stays where the mod wants it.
+      <pre>set_global_flag = {
+  flag = hse_speed
+  value = 2
+}</pre>
+    </td>
+  </tr>
+</table>
+
+### More that a mod can use
+
+<table>
+  <tr>
+    <td>
+      <img src="docs/images/x-events.webp" width="320" align="left" alt="An on-action for a started battle and the line it wrote into game.log">
       <b>React to what happens</b><br>
-      New on-actions for a battle started, won or lost, a province changing hands, a ship sunk, a focus or decision taken and a trade ordered.<br><br><i>These are seen in the game. <a href="docs/ABILITIES.md#moments">All of them</a>.</i>
+      More on-actions tell of a battle won or lost, a province taken, a ship sunk, a focus or decision chosen and a trade ordered.<br><br><i>These are seen in the game. <a href="docs/ABILITIES.md#moments">All of them</a>.</i>
     </td>
   </tr>
   <tr>
     <td>
+      <img src="docs/images/x-map.webp" width="320" align="left" alt="Script that closes Iceland and turns it into marsh, and the lines in hse.log">
       <b>Shape the map</b><br>
-      Close or open a state, change terrain, close the border between two provinces or open an impassable one, all with flags.<br><br><i><a href="docs/ABILITIES.md#world">What is confirmed for each</a>.</i>
+      Close or open a state, change terrain, close the border between two provinces or open an impassable one.<br><br><i><a href="docs/ABILITIES.md#world">What is confirmed for each</a>.</i>
     </td>
   </tr>
   <tr>
     <td>
-      <b>Rules and screen</b><br>
-      Lock the game speed, pause once, replace the date, order a retreat or hide messages.<br><br><i>Tested without the game so far. <a href="docs/ABILITIES.md#rules-and-screen">Details</a>.</i>
+      <img src="docs/images/x-rules.webp" width="320" align="left" alt="Script that locks the game speed, hides the date and leaves every battle">
+      <b>Set the rules</b><br>
+      Lock the game speed, pause once, hide the date, order a retreat or hide messages.<br><br><i><a href="docs/ABILITIES.md#rules-and-screen">What was seen in the game</a>.</i>
     </td>
   </tr>
   <tr>
     <td>
+      <img src="docs/images/x-window.webp" width="320" align="left" alt="An insertion file that moves and shrinks a part of the alert window">
       <b>Change game windows</b><br>
-      A mod adds its lines to a window or other text file of the game without replacing the file, so several mods can change the same one.<br><br><i>Seen in the game. <a href="docs/ABILITIES.md#insertions">Insertions</a>.</i>
+      A mod adds its lines to a window of the game without replacing the file, so several mods can change the same one.<br><br><i>Seen in the game. <a href="docs/ABILITIES.md#insertions">Insertions</a>.</i>
     </td>
   </tr>
 </table>

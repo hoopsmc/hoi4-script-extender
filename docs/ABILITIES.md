@@ -57,9 +57,9 @@ The map follows the flags. Clearing a flag brings the old state back (a way clos
 
 | What it does | Line of script | Stub trigger | What to know | State |
 |---|---|---|---|---|
-| Lock the game speed | `set_global_flag = { flag = hse_speed value = 3 }` | `hse_feature_time` | Value 1 to 5, set each hour. Conflicting speeds leave the current speed alone | tested without the game |
+| Lock the game speed | `set_global_flag = { flag = hse_speed value = 3 }` | `hse_feature_time` | Value 1 to 5, set each hour. Conflicting speeds leave the current speed alone | seen in the game |
 | Pause once | `set_global_flag = hse_pause` | `hse_feature_time` | The flag is cleared | tested without the game |
-| Hide or replace the date | `set_global_flag = hse_date_hidden` or `hse_date_text_<loc key>` | `hse_feature_time` | Hidden wins. Two different text keys leave the normal date. Refreshes with the top bar | tested without the game |
+| Hide or replace the date | `set_global_flag = hse_date_hidden` or `hse_date_text_<loc key>` | `hse_feature_time` | Hidden wins. Two different text keys leave the normal date. Refreshes with the top bar | seen in the game |
 | Retreat from all land battles | `set_country_flag = hse_battle_retreat` (country scope) | `hse_feature_battle_orders` | Organisation to 0 once. Simultaneous win and retreat requests clear both flags without acting | tested without the game |
 | Win all land battles | `set_country_flag = hse_battle_win` (country scope) | `hse_feature_battle_orders` | Enemy organisation to 0 once, reserves included. A simultaneous retreat cancels both | tested without the game |
 | Plan a parachute landing | `set_country_flag = hse_drop_<province>` (country scope) | `hse_feature_drop` | Paratroopers of one army that stand on an air base get the target. The lowest target number is considered first. Failures are logged | tested without the game |

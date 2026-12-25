@@ -170,7 +170,7 @@
      "script": "`set_global_flag = { flag = hse_speed value = 3 }`",
      "trigger": "hse_feature_time",
      "notes": "Value 1 to 5, set each hour. Conflicting speeds leave the current speed alone",
-     "state": "tested without the game"
+     "state": "seen in the game"
     },
     {
      "what": "Pause once",
@@ -184,7 +184,7 @@
      "script": "`set_global_flag = hse_date_hidden` or `hse_date_text_<loc key>`",
      "trigger": "hse_feature_time",
      "notes": "Hidden wins. Two different text keys leave the normal date. Refreshes with the top bar",
-     "state": "tested without the game"
+     "state": "seen in the game"
     },
     {
      "what": "Retreat from all land battles",
