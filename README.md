@@ -81,10 +81,9 @@ Multiplayer: every player needs the same version of the extender and the same mo
 
 ## A mod in ten lines
 
-Give a country one percentage point of war support after each land battle it wins.
+Give a country one percentage point of war support after each land battle it wins. Save this as `common/on_actions/my_battles.txt` in your mod.
 
 ```
-# my_mod/common/on_actions/my_battles.txt
 on_actions = {
     hse_on_battle_won = {
         effect = {
@@ -115,7 +114,9 @@ To mark the two German states in the picture at the top, copy `hse_present.txt` 
 
 ```text
 if = {
-  limit = { hse_feature_ground = yes }
+  limit = {
+    hse_feature_ground = yes
+  }
   64 = {
     set_state_flag =
       hse_ground_glow_red
@@ -140,10 +141,12 @@ The game loads the local `winmm.dll` at startup. It forwards multimedia calls to
 On Windows with Rust, the Visual Studio build tools and Python 3, run these commands in PowerShell from a checkout.
 
 ```powershell
-cargo build --release --locked --examples
+cargo build --release --locked `
+  --examples
 cargo build --release --locked
 cargo test --release --locked
-python scripts/abilities.py --check
+python scripts/abilities.py `
+  --check
 cargo test --release --locked `
   --manifest-path setup/Cargo.toml
 cargo build --release --locked `
