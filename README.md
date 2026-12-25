@@ -36,7 +36,7 @@
 <table>
   <tr>
     <td>
-      <a href="docs/images/abruzzo-and-lazio.png"><img src="docs/images/card-ground.webp" width="360" align="left" alt="Burned ground and frost on the map around Ancona"></a>
+      <a href="docs/images/abruzzo-and-lazio.png"><img src="docs/images/card-ground.webp" width="320" align="left" alt="Burned ground and frost on the map around Ancona"></a>
       <b>Colour the ground</b><br>
       A state flag covers a state in ash, frost or shadow. Here burned ground meets frost in central Italy.<br><br><i>Seen in the game.</i>
     </td>
