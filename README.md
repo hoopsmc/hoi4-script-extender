@@ -42,7 +42,7 @@ Each picture is a recording of the running game. The line below the text is the 
       <a href="docs/images/two.webp"><img src="docs/images/two.webp" width="320" align="left" alt="A red glow around Berlin and a blue glow around Dresden light up on the map"></a>
       <b>Give each side a colour</b><br>
       Brandenburg glows red and Saxony blue. Where they meet the light mixes.
-      <pre>64 = { set_state_flag =
+      <br clear="all"><pre>64 = { set_state_flag =
   hse_ground_glow_red }
 65 = { set_state_flag =
   hse_ground_glow_blue }</pre>
@@ -53,7 +53,7 @@ Each picture is a recording of the running game. The line below the text is the 
       <a href="docs/images/war.webp"><img src="docs/images/war.webp" width="320" align="left" alt="In Ethiopia states glow red as battles start, and one turns to ash when its battle is won"></a>
       <b>Let the land answer to the war</b><br>
       New on-actions report every battle. Here a state in Ethiopia glows red when a battle starts in it and turns to ash when the battle is won.
-      <pre>hse_on_battle_started = {
+      <br clear="all"><pre>hse_on_battle_started = {
   effect = { FROM.FROM = {
     set_state_flag =
       hse_ground_glow_red
@@ -66,7 +66,7 @@ Each picture is a recording of the running game. The line below the text is the 
       <a href="docs/images/frost.webp"><img src="docs/images/frost.webp" width="320" align="left" alt="Frost covers Italy from the Alps to the south"></a>
       <b>Let winter arrive</b><br>
       Frost comes down Italy, one state after the other. A mod sets a flag and clears it in spring.
-      <pre>158 = { set_state_flag = {
+      <br clear="all"><pre>158 = { set_state_flag = {
   flag = hse_ground_frost
   value = 80
 } }</pre>
@@ -77,7 +77,7 @@ Each picture is a recording of the running game. The line below the text is the 
       <a href="docs/images/ultimatum.webp"><img src="docs/images/ultimatum.webp" width="320" align="left" alt="Red and blue light on both sides of the Rhine"></a>
       <b>Show a border before it breaks</b><br>
       Blue on one bank of the Rhine, red on the other. The player sees the crisis before the ultimatum arrives.
-      <pre>42 = { set_state_flag =
+      <br clear="all"><pre>42 = { set_state_flag =
   hse_ground_glow_red }
 28 = { set_state_flag =
   hse_ground_glow_blue }</pre>
@@ -88,7 +88,7 @@ Each picture is a recording of the running game. The line below the text is the 
       <a href="docs/images/burned.webp"><img src="docs/images/burned.webp" width="320" align="left" alt="Burned ground spreads across Spain, seen from near"></a>
       <b>Leave burned ground behind</b><br>
       Fire crosses Spain from the south. The ash follows hills, rivers and roads.
-      <pre>41 = { set_state_flag = {
+      <br clear="all"><pre>41 = { set_state_flag = {
   flag = hse_ground_burned
   value = 80
 } }</pre>
@@ -99,7 +99,7 @@ Each picture is a recording of the running game. The line below the text is the 
       <a href="docs/images/closed.webp"><img src="docs/images/closed.webp" width="320" align="left" alt="Red states along the front in Ethiopia turn blue when the front closes"></a>
       <b>Close a front</b><br>
       Red states are fighting. Then the script closes the states along the front and paints them blue. No new battle begins there.
-      <pre>842 = { set_state_flag =
+      <br clear="all"><pre>842 = { set_state_flag =
   hse_closed }</pre>
     </td>
   </tr>
@@ -108,7 +108,7 @@ Each picture is a recording of the running game. The line below the text is the 
       <a href="docs/images/rome.webp"><img src="docs/images/rome.webp" width="320" align="left" alt="Frost covers the land around Rome"></a>
       <b>Cover a city in frost</b><br>
       The same winter from near, as it reaches Rome.
-      <pre>2 = { set_state_flag = {
+      <br clear="all"><pre>2 = { set_state_flag = {
   flag = hse_ground_frost
   value = 80
 } }</pre>
@@ -119,7 +119,7 @@ Each picture is a recording of the running game. The line below the text is the 
       <a href="docs/images/london.webp"><img src="docs/images/london.webp" width="320" align="left" alt="Darkness spreads from London to Wales"></a>
       <b>Turn the lights out</b><br>
       Darkness starts in London and moves west.
-      <pre>126 = { set_state_flag = {
+      <br clear="all"><pre>126 = { set_state_flag = {
   flag = hse_ground_dark
   value = 80
 } }</pre>
@@ -130,7 +130,7 @@ Each picture is a recording of the running game. The line below the text is the 
       <a href="docs/images/date.webp"><img src="docs/images/date.webp" width="320" align="left" alt="The date in the top bar reads Siege, day 1, then day 2"></a>
       <b>Write your own date</b><br>
       The top bar shows a text of the mod instead of the date.
-      <pre>set_global_flag =
+      <br clear="all"><pre>set_global_flag =
   hse_date_text_siege_day_1</pre>
     </td>
   </tr>
@@ -139,7 +139,7 @@ Each picture is a recording of the running game. The line below the text is the 
       <a href="docs/images/speed.webp"><img src="docs/images/speed.webp" width="320" align="left" alt="The pointer presses the speed button and the speed does not change"></a>
       <b>Hold the game speed</b><br>
       The player presses the button and the speed stays where the mod wants it.
-      <pre>set_global_flag = {
+      <br clear="all"><pre>set_global_flag = {
   flag = hse_speed
   value = 2
 }</pre>
