@@ -27,44 +27,48 @@
   <a href="docs/CHANGELOG.md">Changelog</a>
 </p>
 
+<p align="center">
+  <a href="docs/images/brandenburg-and-saxony.png"><img src="docs/images/banner.webp" width="100%" alt="HOI4 Script Extender: a red glow around Berlin and a blue glow around Dresden in the game"></a>
+</p>
+
 ## What a mod can do
 
 <table>
   <tr>
     <td>
-      <a href="docs/images/abruzzo-and-lazio.png"><img src="docs/images/card-ground.webp" width="100%" alt="Burned ground and frost on the map around Ancona"></a>
-      <h3>Colour the ground</h3>
-      A state flag covers a state in ash, frost or shadow. Here burned ground meets frost in central Italy. <sub>Seen in the game.</sub>
+      <a href="docs/images/abruzzo-and-lazio.png"><img src="docs/images/card-ground.webp" width="360" align="left" alt="Burned ground and frost on the map around Ancona"></a>
+      <b>Colour the ground</b><br>
+      A state flag covers a state in ash, frost or shadow. Here burned ground meets frost in central Italy.<br><br><i>Seen in the game.</i>
     </td>
   </tr>
   <tr>
     <td>
-      <a href="docs/images/brandenburg-and-saxony.png"><img src="docs/images/card-glow.webp" width="100%" alt="A red glow around Berlin and a blue glow around Dresden"></a>
-      <h3>Mark an objective</h3>
-      A red or blue glow pulses at the edge of a state. Here Brandenburg is red and Saxony blue. <sub>Seen in the game.</sub>
-    </td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>React to what happens</h3>
-      New on-actions for a battle started, won or lost, a province changing hands, a ship sunk, a focus or decision taken and a trade ordered. <sub>These are seen in the game. <a href="docs/ABILITIES.md#moments">All of them</a>.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <h3>Shape the map</h3>
-      Close or open a state, change terrain, close the border between two provinces or open an impassable one, all with flags. <sub><a href="docs/ABILITIES.md#world">What is confirmed for each</a>.</sub>
+      <b>Mark an objective</b><br>
+      A red or blue glow pulses at the edge of a state. Here Brandenburg is red and Saxony blue.<br><br><i>Seen in the game.</i>
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <h3>Rules and screen</h3>
-      Lock the game speed, pause once, replace the date, order a retreat or hide messages. <sub>Tested without the game so far. <a href="docs/ABILITIES.md#rules-and-screen">Details</a>.</sub>
+    <td>
+      <b>React to what happens</b><br>
+      New on-actions for a battle started, won or lost, a province changing hands, a ship sunk, a focus or decision taken and a trade ordered.<br><br><i>These are seen in the game. <a href="docs/ABILITIES.md#moments">All of them</a>.</i>
     </td>
-    <td width="50%" valign="top">
-      <h3>Change game windows</h3>
-      A mod adds its lines to a window or other text file of the game without replacing the file, so several mods can change the same one. <sub>Seen in the game. <a href="docs/ABILITIES.md#insertions">Insertions</a>.</sub>
+  </tr>
+  <tr>
+    <td>
+      <b>Shape the map</b><br>
+      Close or open a state, change terrain, close the border between two provinces or open an impassable one, all with flags.<br><br><i><a href="docs/ABILITIES.md#world">What is confirmed for each</a>.</i>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <b>Rules and screen</b><br>
+      Lock the game speed, pause once, replace the date, order a retreat or hide messages.<br><br><i>Tested without the game so far. <a href="docs/ABILITIES.md#rules-and-screen">Details</a>.</i>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <b>Change game windows</b><br>
+      A mod adds its lines to a window or other text file of the game without replacing the file, so several mods can change the same one.<br><br><i>Seen in the game. <a href="docs/ABILITIES.md#insertions">Insertions</a>.</i>
     </td>
   </tr>
 </table>
@@ -107,7 +111,7 @@ To remove it, close the game and uninstall **HOI4 Script Extender** from Install
 
 ## For mod authors
 
-To mark the two German states shown above, copy `hse_present.txt` and `hse_feature_ground.txt` from [the world demo](demo-mod/hse_world_demo/common/scripted_triggers/) into your unpacked mod's `common/scripted_triggers/`. Keep the files unchanged. Put this in an event option and let one game hour pass.
+To mark the two German states in the picture at the top, copy `hse_present.txt` and `hse_feature_ground.txt` from [the world demo](demo-mod/hse_world_demo/common/scripted_triggers/) into your unpacked mod's `common/scripted_triggers/`. Keep the files unchanged. Put this in an event option and let one game hour pass.
 
 ```text
 if = {
@@ -147,32 +151,38 @@ Downloads and docs for all HOI4 Factory tools are on [hoi4factory.app](https://h
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <h3><a href="https://github.com/hoopsmc/HOI4-Mod-Setup">HOI4 Agentic Setup</a></h3>
+    <td>
+      <b><a href="https://github.com/hoopsmc/HOI4-Mod-Setup">HOI4 Agentic Setup</a></b><br>
       The desktop app that prepares your mod for a coding agent and installs the tools.
     </td>
-    <td width="50%" valign="top">
-      <h3><a href="https://github.com/hoopsmc/Agentic-HOI4-Modding">Agentic HOI4 Modding</a></h3>
+  </tr>
+  <tr>
+    <td>
+      <b><a href="https://github.com/hoopsmc/Agentic-HOI4-Modding">Agentic HOI4 Modding</a></b><br>
       Skills, specialist agents and an offline wiki for building mods with a coding agent.
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <h3><a href="https://github.com/hoopsmc/hoi4-agent-tools">HOI4 Agent Tools</a></h3>
+    <td>
+      <b><a href="https://github.com/hoopsmc/hoi4-agent-tools">HOI4 Agent Tools</a></b><br>
       Builds and previews focus trees, events, interfaces and maps, and checks script.
     </td>
-    <td width="50%" valign="top">
-      <h3><a href="https://github.com/hoopsmc/HOI4-Live-Tools">HOI4 Live Tools</a></h3>
+  </tr>
+  <tr>
+    <td>
+      <b><a href="https://github.com/hoopsmc/HOI4-Live-Tools">HOI4 Live Tools</a></b><br>
       Lets your agent test the mod in the running game.
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <h3><a href="https://github.com/hoopsmc/hoi4-imagegen-mcp">HOI4 Imagegen</a></h3>
+    <td>
+      <b><a href="https://github.com/hoopsmc/hoi4-imagegen-mcp">HOI4 Imagegen</a></b><br>
       Focus icons, event pictures, portraits and flags at the sizes the game expects.
     </td>
-    <td width="50%" valign="top">
-      <h3><a href="https://github.com/hoopsmc/hoi4-blender-tools">HOI4 Blender Tools</a></h3>
+  </tr>
+  <tr>
+    <td>
+      <b><a href="https://github.com/hoopsmc/hoi4-blender-tools">HOI4 Blender Tools</a></b><br>
       Open, edit, check and export the game's models and animations in Blender.
     </td>
   </tr>
