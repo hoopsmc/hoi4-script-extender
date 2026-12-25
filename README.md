@@ -31,17 +31,22 @@
 
 <table>
   <tr>
-    <td width="50%" valign="top">
+    <td>
       <a href="docs/images/abruzzo-and-lazio.png"><img src="docs/images/card-ground.webp" width="100%" alt="Burned ground and frost on the map around Ancona"></a>
       <h3>Colour the ground</h3>
       A state flag covers a state in ash, frost or shadow. Here burned ground meets frost in central Italy. <sub>Seen in the game.</sub>
     </td>
-    <td width="50%" valign="top">
+  </tr>
+  <tr>
+    <td>
       <a href="docs/images/brandenburg-and-saxony.png"><img src="docs/images/card-glow.webp" width="100%" alt="A red glow around Berlin and a blue glow around Dresden"></a>
       <h3>Mark an objective</h3>
       A red or blue glow pulses at the edge of a state. Here Brandenburg is red and Saxony blue. <sub>Seen in the game.</sub>
     </td>
   </tr>
+</table>
+
+<table>
   <tr>
     <td width="50%" valign="top">
       <h3>React to what happens</h3>
