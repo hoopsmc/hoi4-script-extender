@@ -5,7 +5,8 @@
 <h1 align="center">HOI4 Script Extender</h1>
 
 <p align="center">
-  Lets <em>Hearts of Iron IV</em> mods react to battles, close borders and change the ground with ordinary script.
+  Lets <em>Hearts of Iron IV</em> mods react to battles, close borders and change the ground with ordinary script.<br>
+  <b>Needs Windows and the Hearts of Iron IV 1.20.3 open beta on Steam.</b>
 </p>
 
 <p align="center">
@@ -91,7 +92,6 @@ on_actions = {
         }
     }
 }
-
 ```
 
 Without the extender the on-action stays idle. Use an unpacked mod.
@@ -115,9 +115,15 @@ To mark the two German states in the picture at the top, copy `hse_present.txt` 
 
 ```text
 if = {
-    limit = { hse_feature_ground = yes }
-    64 = { set_state_flag = hse_ground_glow_red }
-    65 = { set_state_flag = hse_ground_glow_blue }
+  limit = { hse_feature_ground = yes }
+  64 = {
+    set_state_flag =
+      hse_ground_glow_red
+  }
+  65 = {
+    set_state_flag =
+      hse_ground_glow_blue
+  }
 }
 ```
 
@@ -131,15 +137,17 @@ The game loads the local `winmm.dll` at startup. It forwards multimedia calls to
 
 ## Build
 
-On Windows with Rust, the Visual Studio build tools and Python 3, run these commands from a checkout.
+On Windows with Rust, the Visual Studio build tools and Python 3, run these commands in PowerShell from a checkout.
 
-```
+```powershell
 cargo build --release --locked --examples
 cargo build --release --locked
 cargo test --release --locked
 python scripts/abilities.py --check
-cargo test --release --locked --manifest-path setup/Cargo.toml
-cargo build --release --locked --manifest-path setup/Cargo.toml
+cargo test --release --locked `
+  --manifest-path setup/Cargo.toml
+cargo build --release --locked `
+  --manifest-path setup/Cargo.toml
 python scripts/package.py
 ```
 
