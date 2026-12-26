@@ -14,7 +14,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 const TEXT_PREFIX: &str = "hse_date_text_";
 
-type SetSpeed = unsafe extern "system" fn(usize, i32);
+#[path = "time_speed.rs"]
+mod speed;
 type TogglePause = unsafe extern "system" fn(usize, i32);
 type Refresh = unsafe extern "system" fn(usize, usize, usize, usize) -> usize;
 type Localize = unsafe extern "system" fn(*mut GameText, *const u8, *const u8, i32) -> usize;
@@ -23,7 +24,7 @@ type SetText = unsafe extern "system" fn(usize, *mut GameText);
 #[derive(Clone, Copy, Debug)]
 pub struct Places {
     pub sha256: &'static str,
-    /// set_speed(game_state, speed 0 to 4)
+    /// Direct setter on ffbb, speed command execute entry on bb4c.
     pub set_speed: Code,
     pub speed: usize,
     /// toggle_pause(in_game_screen, mode): mode 1 is the player's own pause.
@@ -44,20 +45,20 @@ pub struct Places {
 }
 
 pub const PLACES: &[Places] = &[Places {
-    sha256: "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
-    set_speed: code(0x203d90, 0x9a1c_9799_dc84_73ca),
-    speed: 0x4bc,
-    toggle_pause: code(0xe55440, 0xe850_40b5_7a5b_ca53),
+    sha256: "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
+    set_speed: code(0xb728f0, 0x000c_afb0_0115_0378),
+    speed: 0x450,
+    toggle_pause: code(0x7f69f0, 0x48fa_c62f_1302_7b4a),
     toggle_slot: 72,
-    is_paused: code(0xe4d820, 0x8d3d_58c5_1c3d_d6b9),
+    is_paused: code(0x7d5d40, 0x8d3d_58c5_1c3d_d6b9),
     paused_slot: 94,
     paused: 0x6d9,
-    date_slot: 0x2bb43d0,
-    date_refresh: code(0x193fd50, 0x5f09_dd21_397e_9886),
+    date_slot: 0x2e807e0,
+    date_refresh: code(0x20fca90, 0x789c_9b23_2183_346b),
     date_owner_back: 0x30,
     date_widget: 0x80,
-    set_text: code(0x23607b0, 0x7017_4ab4_f252_dfcd),
-    localize: code(0x22c1200, 0x89a6_6d20_0140_fac1),
+    set_text: code(0x2347ff0, 0x7017_4ab4_f252_dfcd),
+    localize: code(0x22cacd0, 0x2dfa_4877_9f1a_60b1),
 }];
 
 /// The game's text object. Empty and up to 15 characters need no memory of the game.
@@ -84,6 +85,7 @@ fn places(build: &Build) -> Option<&'static Places> {
 }
 
 pub fn check_at(base: usize, build: &Build, places: &Places) -> Result<(), String> {
+    speed::check(base, build, places)?;
     for (what, code) in [
         ("set game speed", &places.set_speed),
         ("toggle pause", &places.toggle_pause),
@@ -219,10 +221,7 @@ unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
         .map(|flag| i32::from(flag.value) - 1);
     if let Some(wanted) = agreed(speeds) {
         let game = read::<usize>(base + build.game_state).unwrap_or(0);
-        if game != 0 && read::<i32>(game + places.speed).is_some_and(|now| now != wanted) {
-            let set = unsafe { std::mem::transmute::<usize, SetSpeed>(base + places.set_speed.rva) };
-            unsafe { set(game, wanted) };
-        }
+        unsafe { speed::apply(base, build, &places, game, wanted) };
     }
     for flag in found.iter().filter(|flag| &*flag.name == "hse_pause") {
         let screen = read::<usize>(base + build.in_game_screen).unwrap_or(0);

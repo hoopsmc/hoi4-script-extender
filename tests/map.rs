@@ -60,14 +60,15 @@ fn at(function: usize) -> Code {
 /// A terrain with its name number and its mask.
 fn terrain(token: i32, mask: u32) -> usize {
     let terrain = leak([0; 24]);
-    put(terrain + 8, token);
-    put(terrain + 0x10, 1u8);
-    put(terrain + 0x8c, mask);
+    put(terrain + BUILDS[0].map.terrain_token, token);
+    put(terrain + BUILDS[0].map.terrain_valid, 1u8);
+    put(terrain + BUILDS[0].map.terrain_mask, mask);
     terrain
 }
 
 #[test]
 fn flags_close_open_and_change_a_state_and_the_old_map_comes_back() {
+    let layout = BUILDS[0].map;
     let (plains, marsh) = (terrain(99, 1), terrain(5, 4));
     let all = leak([plains, terrain(4, 2 | 8), terrain(6, 2 | 16), marsh]);
     let types = leak([0; 16]);
@@ -76,18 +77,18 @@ fn flags_close_open_and_change_a_state_and_the_old_map_comes_back() {
     DATABASE.store(types, SeqCst);
 
     let ground = leak([0; 32]);
-    put(ground + 0xa8, plains);
+    put(ground + layout.map_terrain, plains);
     let province = leak([0; 64]);
-    put(province + 0xa4, 6487i32);
-    put(province + 0xb8, ground);
+    put(province + layout.province_id, 6487i32);
+    put(province + layout.province_map, ground);
     let definition = leak([0; 64]);
     let entries = leak([0; 12]);
     let flags = leak([0, entries, 0]);
     let state = leak([0; 400]);
-    put(state + 0x18, leak([province]));
-    put(state + 0x24, 1i32);
-    put(state + 0x30, definition);
-    put(state + 0x540, flags);
+    put(state + layout.state_provinces, leak([province]));
+    put(state + layout.state_province_count, 1i32);
+    put(state + layout.state_definition, definition);
+    put(state + layout.state_flags, flags);
     let set = |tokens: &[i32]| {
         for (i, token) in tokens.iter().enumerate() {
             put(entries + i * 0x30 + 8, *token);
@@ -97,13 +98,13 @@ fn flags_close_open_and_change_a_state_and_the_old_map_comes_back() {
 
     let table = leak([0, 0, 0, supply as *const c_void as usize]);
     let game = leak([0; 200]);
-    put(game + 0x2c8, leak([0, state]));
-    put(game + 0x2d4, 2i32);
-    put(game + 0x3d8, leak([table]));
+    put(game + layout.states, leak([0, state]));
+    put(game + layout.state_count, 2i32);
+    put(game + layout.supply, leak([table]));
 
     let single = leak([0]);
-    let mut screens = [0; 18];
-    screens[17] = session as *const c_void as usize;
+    let mut screens = [0; BUILDS[0].session_slot + 1];
+    screens[BUILDS[0].session_slot] = session as *const c_void as usize;
     let screens = leak(screens);
     let screen = leak([screens, leak([0, 0, 0, 0, 0, 0, 0, 0, leak([single])])]);
     let slot = leak([hourly as *const c_void as usize]);
@@ -118,12 +119,18 @@ fn flags_close_open_and_change_a_state_and_the_old_map_comes_back() {
         text_of_token: at(text_of as *const c_void as usize),
         game_state: leak([game]),
         map: Map {
+            definition_impassable: 0x15c,
+            supply_notify_slot: 3,
             state_impassable: at(session as *const c_void as usize),
             terrain_database: at(database as *const c_void as usize),
+            refresh_inlined: false,
             refresh_province: at(refresh as *const c_void as usize),
             map_drawer: leak([1]),
-            ..BUILDS[0].map
+            ..layout
         },
+        session_server: 0x40,
+        flag_stride: 0x30,
+        flag_value: 0x28,
         ..BUILDS[0]
     };
     unsafe { hour::install(0, &build).unwrap() };
@@ -133,15 +140,15 @@ fn flags_close_open_and_change_a_state_and_the_old_map_comes_back() {
             unsafe { std::mem::transmute(memory::read::<usize>(slot).unwrap()) };
         unsafe { hourly(0, 0, 0, 0) };
         (
-            memory::read::<u8>(definition + 0x15c).unwrap(),
-            memory::read::<usize>(ground + 0xa8).unwrap(),
+            memory::read::<u8>(definition + build.map.definition_impassable).unwrap(),
+            memory::read::<usize>(ground + layout.map_terrain).unwrap(),
         )
     };
 
     assert_eq!(tick(), (0, plains), "no flag, no change");
     set(&[1, 3]);
     assert_eq!(tick(), (1, marsh), "closed and marsh");
-    assert_eq!(memory::read::<u32>(state + 0x860), Some(4));
+    assert_eq!(memory::read::<u32>(state + layout.state_terrain_mask), Some(4));
     assert_eq!(SUPPLIED.load(SeqCst), 6487);
     assert_eq!(REFRESHED.load(SeqCst), 1);
     tick();
@@ -151,13 +158,43 @@ fn flags_close_open_and_change_a_state_and_the_old_map_comes_back() {
 
     // A state that the map itself closes.
     let barrier = leak([0; 64]);
-    put(barrier + 0x15c, 1u8);
-    put(state + 0x30, barrier);
-    let closed = || memory::read::<u8>(barrier + 0x15c).unwrap();
+    put(barrier + build.map.definition_impassable, 1u8);
+    put(state + layout.state_definition, barrier);
+    let closed = || memory::read::<u8>(barrier + build.map.definition_impassable).unwrap();
     set(&[2]);
     tick();
     assert_eq!(closed(), 0, "a state the map closes can be opened");
     set(&[]);
     tick();
     assert_eq!(closed(), 1, "and closes again");
+
+    // Count calls to a valid stand-in so an accidental inline call fails safely.
+    let mut inline = build;
+    inline.map.refresh_inlined = true;
+    inline.map.definition_impassable = 0x14c;
+    inline.map.states = 0x288;
+    inline.map.state_count = 0x294;
+    inline.map.supply = 0x398;
+    let new_game = leak([0; 200]);
+    put(new_game + inline.map.states, leak([0, state]));
+    put(new_game + inline.map.state_count, 2i32);
+    put(new_game + inline.map.supply, leak([table]));
+    inline.game_state = leak([new_game]);
+    unsafe {
+        map::uninstall();
+        hour::uninstall();
+        hour::install(0, &inline).unwrap();
+        map::install(0, &inline).unwrap();
+    }
+    let before = REFRESHED.load(SeqCst);
+    SUPPLIED.store(0, SeqCst);
+    set(&[1, 3]);
+    tick();
+    assert_eq!(memory::read::<u8>(barrier + 0x14c), Some(1));
+    assert_eq!(SUPPLIED.load(SeqCst), 6487, "terrain still notifies supply");
+    set(&[]);
+    tick();
+    assert_eq!(memory::read::<u8>(barrier + 0x14c), Some(0));
+    assert_eq!(closed(), 1, "the old offset is untouched");
+    assert_eq!(REFRESHED.load(SeqCst), before, "no call to the inline site");
 }

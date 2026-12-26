@@ -7,8 +7,8 @@ pub struct Build {
 }
 
 pub const BUILDS: &[Build] = &[Build {
-    sha256: "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
-    name: "1.20.3.0.ffbb (02c5), Steam open beta, Windows",
+    sha256: "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
+    name: "1.20.3.0.bb4c (9926), Steam open beta, Windows",
 }];
 
 pub fn find(sha256: &str) -> Option<&'static Build> {

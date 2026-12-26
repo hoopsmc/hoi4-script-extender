@@ -34,6 +34,7 @@ fn a_border_closes_and_opens_in_both_directions_and_comes_back() {
     let world = World::new(&[(&flags, &[province(5, first), province(9, second)])]);
     let build = Build {
         map: Map {
+            refresh_inlined: false,
             refresh_province: at(refresh as *const c_void as usize),
             map_drawer: leak([1]),
             ..world.build.map
@@ -84,6 +85,16 @@ fn a_border_closes_and_opens_in_both_directions_and_comes_back() {
     world.tick();
     assert_eq!(memory::read::<u8>(relocated + 0x10), Some(4));
     assert_eq!(kinds(), (0, 1), "old list and changed reverse kind left alone");
+    // Inline builds still change both directions and restore them on sharing.
+    let mut inline = build;
+    inline.map.refresh_inlined = true;
+    let before = REFRESHED.load(SeqCst);
+    unsafe {
+        border::uninstall();
+        winmm::hour::uninstall();
+        winmm::hour::install(0, &inline).unwrap();
+        border::install_at(0, &inline, &places).unwrap();
+    }
     put(first + 0x70, to_second - 0x10);
     put(to_second, 4u8);
     put(to_first, 4u8);
@@ -97,4 +108,5 @@ fn a_border_closes_and_opens_in_both_directions_and_comes_back() {
     put(to_first, 1u8);
     world.tick();
     assert_eq!(kinds(), (1, 1), "the game's later changes stand");
+    assert_eq!(REFRESHED.load(SeqCst), before, "no call to the inline site");
 }

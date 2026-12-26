@@ -1,5 +1,5 @@
 {
- "game": "1.20.3.0.ffbb (02c5), Windows, single player",
+ "game": "1.20.3.0.bb4c (9926), Windows",
  "present": "hse_present",
  "groups": [
   {
@@ -56,10 +56,10 @@
      "state": "tested without the game"
     },
     {
-     "what": "Division destroyed in battle or deployed",
+     "what": "Division removed or deployed",
      "script": "`hse_on_division_destroyed`, `hse_on_division_deployed`",
      "trigger": "hse_feature_divisions",
-     "notes": "ROOT its country. Destroyed: time only",
+     "notes": "ROOT is the owning country. Reports battle losses, surrender, disbanding, scripted destruction or deletion, training and scripted creation. Transfers, ships, intel decoys and loading a save stay silent. Bulk template removal and other unrecognized routes are excluded",
      "state": "tested without the game"
     },
     {
@@ -107,7 +107,7 @@
      "what": "Close or open a state",
      "script": "`set_state_flag = hse_closed` or `hse_open` (state scope)",
      "trigger": "hse_feature_map",
-     "notes": "Closed wins",
+     "notes": "Closed wins. The rule changes at once. The drawn border line follows when the game next redraws it.",
      "state": "seen in the game"
     },
     {
@@ -128,14 +128,14 @@
      "what": "Close a border",
      "script": "`set_global_flag = hse_border_closed_<a>_<b>`",
      "trigger": "hse_feature_border",
-     "notes": "Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check",
+     "notes": "Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check. The rule changes at once. The drawn border line follows when the game next redraws it.",
      "state": "seen in the game"
     },
     {
      "what": "Open an impassable border",
      "script": "`set_global_flag = hse_border_open_<a>_<b>`",
      "trigger": "hse_feature_border",
-     "notes": "Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified",
+     "notes": "Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified. The rule changes at once. The drawn border line follows when the game next redraws it.",
      "state": "seen in the game"
     },
     {

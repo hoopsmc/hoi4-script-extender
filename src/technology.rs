@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 pub struct Places {
     /// set_level(status, level) of one technology of one country.
     pub set_level: Code,
+    pub set_level_end: Code,
     pub set_level_length: usize,
     pub status_owner: usize,
     pub owner_country: usize,
@@ -21,10 +22,11 @@ pub struct Places {
 }
 
 pub const BUILDS: &[(&str, Places)] = &[(
-    "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
+    "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
     Places {
-        set_level: code(0xf66980, 0xcd98_9c9e_3f74_a6c8),
-        set_level_length: 16,
+        set_level: code(0x16a6580, 0x36f5_cc15_eb84_450c),
+        set_level_length: 17,
+        set_level_end: code(0x16a6581, 0xa524_a284_cb67_6eee),
         status_owner: 0x158,
         owner_country: 0x130,
         country_tag: 8,
@@ -40,13 +42,15 @@ static STATE: Mutex<Option<&'static Places>> = Mutex::new(None);
 static SEEN: Mutex<Vec<(i32, i32)>> = Mutex::new(Vec::new());
 
 pub fn check(base: usize, build: &Build) -> Result<(), String> {
-    moments::check(base, [&moments::places(BUILDS, build.sha256)?.set_level])
+    let places = moments::places(BUILDS, build.sha256)?;
+    moments::check(base, [&places.set_level, &places.set_level_end])
 }
 
 /// # Safety
 /// The game at `base` must be this build, and must not run yet.
 pub unsafe fn install(base: usize, build: &Build) -> Result<(), String> {
     let places = moments::places(BUILDS, build.sha256)?;
+    check(base, build)?;
     *STATE.lock().map_err(|_| "internal lock")? = Some(places);
     let hooks = [Hook {
         name: "technology level",

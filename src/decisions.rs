@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 pub struct Places {
     /// take(a country's decisions, decision)
     pub take: Code,
+    pub take_end: Code,
     pub take_length: usize,
     pub decisions_country: usize,
     pub country_tag: usize,
@@ -18,10 +19,11 @@ pub struct Places {
 }
 
 pub const BUILDS: &[(&str, Places)] = &[(
-    "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
+    "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
     Places {
-        take: code(0x782d10, 0x0033_b2c4_daaa_15b2),
-        take_length: 15,
+        take: code(0x13728d0, 0x9fe0_e2e6_7aa4_55c4),
+        take_length: 17,
+        take_end: code(0x13728d1, 0x14b7_ba8e_95e8_65f6),
         decisions_country: 8,
         country_tag: 8,
         decision_name: 0x120,
@@ -33,13 +35,15 @@ static ORIGINAL: AtomicUsize = AtomicUsize::new(0);
 static STATE: Mutex<Option<&'static Places>> = Mutex::new(None);
 
 pub fn check(base: usize, build: &Build) -> Result<(), String> {
-    moments::check(base, [&moments::places(BUILDS, build.sha256)?.take])
+    let places = moments::places(BUILDS, build.sha256)?;
+    moments::check(base, [&places.take, &places.take_end])
 }
 
 /// # Safety
 /// The game at `base` must be this build, and must not run yet.
 pub unsafe fn install(base: usize, build: &Build) -> Result<(), String> {
     let places = moments::places(BUILDS, build.sha256)?;
+    check(base, build)?;
     *STATE.lock().map_err(|_| "internal lock")? = Some(places);
     let hooks = [Hook {
         name: "take decision",

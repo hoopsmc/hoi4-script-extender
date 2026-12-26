@@ -54,10 +54,10 @@ fn flags_change_the_divisions_of_running_battles_once() {
         let division = block(0x500);
         unsafe {
             put(division, army);
-            put(division + 0x1d8, tag);
+            put(division + 0x19c, tag);
             put(division + 0x138, stats);
-            put(division + 0x420, 200i64);
-            put(division + 0x428, 300i64);
+            put(division + 0x3e0, 200i64);
+            put(division + 0x3e8, 300i64);
         }
         division
     };
@@ -72,14 +72,14 @@ fn flags_change_the_divisions_of_running_battles_once() {
         list(sides[0], 0x20, 0x2c, &[theirs]);
         list(sides[1], 0x20, 0x2c, &[mine]);
         for unit in [mine, theirs, reserve] {
-            list(unit, 0x1a8, 0x1b4, &[battle]);
+            list(unit, 0x180, 0x18c, &[battle]);
         }
     }
     let country = |flags: usize, units: &[usize]| {
         let country = block(0x300);
         unsafe {
             put(country + 0x230, flags);
-            list(country, 0x290, 0x29c, units);
+            list(country, 0x268, 0x274, units);
         }
         country
     };
@@ -87,10 +87,10 @@ fn flags_change_the_divisions_of_running_battles_once() {
     let me = country(orders, &[mine, resting]);
     let other = country(0, &[theirs, reserve]);
     let game = block(0x400);
-    unsafe { list(game, 0x310, 0x31c, &[me, other]) };
+    unsafe { list(game, 0x2d0, 0x2dc, &[me, other]) };
 
-    let mut table = [0usize; 18];
-    table[17] = session as *const () as usize;
+    let mut table = [0usize; BUILDS[0].session_slot + 1];
+    table[BUILDS[0].session_slot] = session as *const () as usize;
     let table = leak(table);
     let server_table = leak([0usize]);
     let server = leak([server_table]);
@@ -107,6 +107,9 @@ fn flags_change_the_divisions_of_running_battles_once() {
         game_state: leak([game]),
         text_of_token: at(text_of_token as *const () as usize),
         flag_clear: at(flag_clear as *const () as usize),
+        session_server: 0x40,
+        flag_stride: 0x30,
+        flag_value: 0x28,
         ..BUILDS[0]
     };
     let tick = || {
@@ -119,22 +122,22 @@ fn flags_change_the_divisions_of_running_battles_once() {
     unsafe { hour::install(0, &build).unwrap() };
     unsafe { battle_orders::install_at(0, &places).unwrap() };
     tick();
-    assert_eq!((value(mine, 0x420), value(mine, 0x428)), (450, 200));
-    assert_eq!((value(resting, 0x420), value(theirs, 0x428)), (200, 300));
+    assert_eq!((value(mine, 0x3e0), value(mine, 0x3e8)), (450, 200));
+    assert_eq!((value(resting, 0x3e0), value(theirs, 0x3e8)), (200, 300));
     assert_eq!(CLEARED.lock().unwrap().len(), 2);
     tick();
-    assert_eq!(value(mine, 0x420), 450, "an order is carried out once");
+    assert_eq!(value(mine, 0x3e0), 450, "an order is carried out once");
 
     unsafe { put(me + 0x230, store(&[("hse_battle_win", 1), ("hse_battle_retreat", 1)])) };
     tick();
-    assert_eq!((value(mine, 0x428), value(theirs, 0x428)), (200, 300), "opposite orders cancel");
+    assert_eq!((value(mine, 0x3e8), value(theirs, 0x3e8)), (200, 300), "opposite orders cancel");
     unsafe { put(me + 0x230, store(&[("hse_battle_win", 1)])) };
     tick();
-    assert_eq!((value(theirs, 0x428), value(reserve, 0x428), value(mine, 0x428)), (0, 0, 200));
+    assert_eq!((value(theirs, 0x3e8), value(reserve, 0x3e8), value(mine, 0x3e8)), (0, 0, 200));
 
     unsafe { put(me + 0x230, store(&[("hse_battle_retreat", 1)])) };
     tick();
-    assert_eq!((value(mine, 0x428), value(resting, 0x428)), (0, 300));
+    assert_eq!((value(mine, 0x3e8), value(resting, 0x3e8)), (0, 300));
 
     unsafe { battle_orders::uninstall() };
     unsafe { hour::uninstall() };

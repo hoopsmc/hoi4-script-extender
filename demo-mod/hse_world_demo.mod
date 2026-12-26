@@ -1,4 +1,4 @@
-version="0.1.0"
+version="0.1.1"
 name="HOI4 Script Extender World Demo"
 path="mod/hse_world_demo"
 tags={ "Utilities" }

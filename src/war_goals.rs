@@ -32,6 +32,8 @@ pub struct Places {
     pub country_diplomacy: usize,
     pub relations: usize,
     pub relation_count: usize,
+    /// Diplomacy owns a contiguous array of records in this build.
+    pub relation_stride: usize,
     pub relation_war: usize,
     pub war_ended: usize,
     /// The war goals of both sides: position of the list, the number is 12 bytes behind it.
@@ -44,34 +46,35 @@ pub struct Places {
 }
 
 pub const BUILDS: &[(&str, Places)] = &[(
-    "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
+    "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
     Places {
-        find: code(0x2299910, 0x6cf0_e1c5_9865_7a3d),
+        find: code(0x22d3b50, 0x6cf0_e1c5_9865_7a3d),
         proofs: &[
-            code(0x3fd370, 0xf752_f07a_725b_d895),
-            code(0x3fd395, 0x1bd2_a303_49a5_620a),
-            code(0x3fd3e6, 0xd4c8_80c4_6d17_5565),
-            code(0xd8d97b, 0x6a07_35eb_d765_e556),
-            code(0xd8d98d, 0x22c5_8074_8538_277e),
-            code(0x16c8c65, 0x8836_a636_d53a_5e90),
-            code(0x16c8a11, 0xe6b0_aa0c_d953_bf4b),
-            code(0x16c8a21, 0x6346_0d7c_950c_54df),
+            code(0x1798d40, 0x141a_8343_c6b0_6f27),
+            code(0x1798d61, 0xcace_bcb4_74e7_b5a1),
+            code(0x1798db6, 0x3679_aaf0_60c8_fa09),
+            code(0xffb9e2, 0xb4ee_df02_c206_12e1),
+            code(0xffb9ef, 0x58df_f7c8_8267_5bee),
+            code(0xbd1e11, 0xd06f_87a5_bf17_490a),
+            code(0xbd2f23, 0xb9d2_c4a6_1666_468c),
+            code(0xbd2f30, 0x1fc6_ea61_a131_08b4),
         ],
-        country_list: 0x310,
-        country_count: 0x31c,
+        country_list: 0x2d0,
+        country_count: 0x2dc,
         country_tag: 0x8,
         country_flags: 0x230,
-        country_diplomacy: 0xf88,
+        country_diplomacy: 0xf68,
         relations: 0x8,
-        relation_count: 0x14,
-        relation_war: 0x2e8,
-        war_ended: 0x49,
-        war_goals: [0x168, 0x180],
-        goal_type: 0x30,
-        goal_actor: 0x38,
-        goal_enemy: 0x3c,
-        goal_states: 0x48,
-        goal_state_count: 0x54,
+        relation_count: 0x10,
+        relation_stride: 0x100,
+        relation_war: 0xc0,
+        war_ended: 0x21,
+        war_goals: [0x140, 0x158],
+        goal_type: 0x1c,
+        goal_actor: 0x20,
+        goal_enemy: 0x24,
+        goal_states: 0x30,
+        goal_state_count: 0x3c,
     },
 )];
 
@@ -129,6 +132,31 @@ unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
     }
 }
 
+/// Read only the war pointer in each diplomacy record. A malformed array
+/// must not turn a country tag or an inline value into a pointer.
+fn relations(diplomacy: usize, places: &Places) -> Option<Vec<usize>> {
+    if diplomacy == 0 || places.relation_war.checked_add(size_of::<usize>())? > places.relation_stride {
+        return None;
+    }
+    let count = read::<i32>(diplomacy.checked_add(places.relation_count)?)?;
+    if !(1..=65_536).contains(&count) {
+        return None;
+    }
+    let start = read::<usize>(diplomacy.checked_add(places.relations)?)?;
+    if start == 0 {
+        return None;
+    }
+    let mut wars = Vec::new();
+    for i in 0..count as usize {
+        let record = start.checked_add(i.checked_mul(places.relation_stride)?)?;
+        let war = read::<usize>(record.checked_add(places.relation_war)?)?;
+        if war != 0 {
+            wars.push(war);
+        }
+    }
+    Some(wars)
+}
+
 /// Notes the states of every running war of this country.
 unsafe fn tell(base: usize, build: &Build, places: &Places, country: usize) {
     struct Enemy {
@@ -141,11 +169,11 @@ unsafe fn tell(base: usize, build: &Build, places: &Places, country: usize) {
     let diplomacy = read::<usize>(country + places.country_diplomacy).unwrap_or(0);
     let mut wars = BTreeSet::new();
     let mut enemies: Vec<Enemy> = Vec::new();
-    for relation in list(diplomacy, places.relations, places.relation_count) {
-        let war = read::<usize>(relation + places.relation_war).filter(|&war| war != 0);
-        let Some(war) = war.filter(|&war| read::<u8>(war + places.war_ended) == Some(0)) else {
+    let Some(records) = relations(diplomacy, places) else { return };
+    for war in records {
+        if war.checked_add(places.war_ended).and_then(read::<u8>) != Some(0) {
             continue;
-        };
+        }
         if !wars.insert(war) {
             continue;
         }

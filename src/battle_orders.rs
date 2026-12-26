@@ -54,40 +54,40 @@ pub struct Places {
 }
 
 pub const PLACES: &[Places] = &[Places {
-    sha256: "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
-    army_table: 0x2afefd8,
+    sha256: "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
+    army_table: 0x2b21890,
     army_slot: 39,
-    army_entry: code(0xce64d0, 0xe0a1_b562_69d0_69b3),
-    battle_table: 0x2b511e8,
+    army_entry: code(0x199850, 0xe0a1_b562_69d0_69b3),
+    battle_table: 0x2b26a70,
     battle_slot: 24,
-    battle_entry: code(0x1393550, 0x7dbf_ed54_3aba_e338),
+    battle_entry: code(0x23c980, 0x7dbf_ed54_3aba_e338),
     proofs: &[
-        code(0x1afbcb, 0x764c_4859_e8af_646a),
-        code(0x37f90e, 0x9826_e094_00d2_318c),
-        code(0x734745, 0xae3b_fb36_803a_99f6),
-        code(0x40fd33, 0x6962_000e_e826_babe),
-        code(0xc5600b, 0xbc34_9cac_de55_0417),
-        code(0xceb870, 0x0305_598c_ac5a_77c0),
-        code(0xceb860, 0x574b_107f_1d6e_b488),
-        code(0xce5690, 0x661d_e0cf_9b18_0ed1),
-        code(0xce5f60, 0x4dff_e267_0d59_f0c9),
-        code(0x14cae83, 0xb669_84c9_7970_c36e),
-        code(0x14cae90, 0xdfdc_2734_0a7c_42a0),
-        code(0x14caea0, 0x0531_7844_ade2_b908),
+        code(0x68677a, 0x03c0_ef75_e2d1_b39c),
+        code(0x10b4e13, 0xc6df_3871_0455_23e7),
+        code(0x11fe53e, 0xbe73_6c48_facc_0ade),
+        code(0x1211f4b, 0x25c9_96da_8b4a_5189),
+        code(0x2228ad, 0x04aa_2ea1_4f58_8838),
+        code(0x198d40, 0x74cf_9923_b7b8_4b5b),
+        code(0x198d70, 0xdc07_56fc_1ff0_2c83),
+        code(0x198dd0, 0x661d_e0cf_9b18_0ed1),
+        code(0x198da0, 0x4dff_e267_0d59_f0c9),
+        code(0x222878, 0xec53_047e_d097_eb8c),
+        code(0x222891, 0x89cd_6d51_0a50_1138),
+        code(0x2228a1, 0x3d2f_ebbd_0d64_0a0c),
     ],
-    countries: 0x310,
-    country_count: 0x31c,
+    countries: 0x2d0,
+    country_count: 0x2dc,
     country_flags: 0x230,
-    country_divisions: 0x290,
-    country_division_count: 0x29c,
-    division_owner: 0x1d8,
-    division_battles: 0x1a8,
-    division_battle_count: 0x1b4,
+    country_divisions: 0x268,
+    country_division_count: 0x274,
+    division_owner: 0x19c,
+    division_battles: 0x180,
+    division_battle_count: 0x18c,
     division_stats: 0x138,
     stats_organisation: 0x280,
     stats_strength: 0x288,
-    strength: 0x420,
-    organisation: 0x428,
+    strength: 0x3e0,
+    organisation: 0x3e8,
     sides: [0x28, 0x30],
     side_divisions: 0x20,
     side_division_count: 0x2c,
@@ -192,14 +192,16 @@ impl Game<'_> {
 
     /// Adds `percent` of the maximum to a value of the division, which stays from `least` to the
     /// maximum.
-    fn add(&self, division: usize, field: usize, maximum: usize, percent: i64, least: i64) {
+    fn add(&self, division: usize, field: usize, maximum: usize, percent: i64, least: i64) -> bool {
         let stats = read::<usize>(division + self.places.division_stats).unwrap_or(0);
         let max = read::<i64>(stats + maximum).filter(|&max| stats != 0 && max > least);
-        let (Some(max), Some(now)) = (max, read::<i64>(division + field)) else { return };
+        let (Some(max), Some(now)) = (max, read::<i64>(division + field)) else { return false };
         let new = now.saturating_add(max.saturating_mul(percent) / 100).clamp(least, max);
-        if memory::writable(division + field, size_of::<i64>()) {
-            unsafe { ((division + field) as *mut i64).write_unaligned(new) };
+        if new == now || !memory::writable(division + field, size_of::<i64>()) {
+            return false;
         }
+        unsafe { ((division + field) as *mut i64).write_unaligned(new) };
+        read::<i64>(division + field) == Some(new)
     }
 
     /// Takes all organisation. The division was just read, so the place is there.
@@ -261,15 +263,16 @@ unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
         }
         let mut fighting = world.divisions(country);
         fighting.retain(|&division| !world.battles(division).is_empty());
+        let (mut strength, mut organisation) = (0usize, 0usize);
         for &division in &fighting {
             if order.strength != 0 {
                 // Never down to nothing: the game removes such a division by its own rules only.
                 let percent = order.strength.into();
-                world.add(division, places.strength, places.stats_strength, percent, 1);
+                strength += usize::from(world.add(division, places.strength, places.stats_strength, percent, 1));
             }
             if order.organisation != 0 {
                 let percent = order.organisation.into();
-                world.add(division, places.organisation, places.stats_organisation, percent, 0);
+                organisation += usize::from(world.add(division, places.organisation, places.stats_organisation, percent, 0));
             }
         }
         // Two mods may give opposite commands in one hour. Consume both
@@ -283,7 +286,11 @@ unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
             enemies.extend(world.enemies(&fighting));
         }
         if LOGGED.fetch_add(1, Ordering::SeqCst) < MOST_LOGGED {
-            log::line(&format!("battles: order for {} fighting divisions", fighting.len()));
+            let mut line = format!("battles: order for {} fighting divisions", fighting.len());
+            if order.strength != 0 || order.organisation != 0 {
+                line.push_str(&format!(", strength changed {strength}, organisation changed {organisation}"));
+            }
+            log::line(&line);
         }
         if order.retreat {
             retreating.extend(fighting);

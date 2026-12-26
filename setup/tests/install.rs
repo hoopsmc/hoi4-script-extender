@@ -10,7 +10,7 @@ fn temporary_names_and_a_version_in_foreign_files_do_not_prove_ownership() {
     let file = game.join("winmm.dll");
     let other = game.join("other.txt");
     let backup = game.join("winmm.dll.hse-old");
-    let text = b"Another project mentions HOI4 Script Extender 0.1.0, single player only";
+    let text = b"Another project mentions HOI4 Script Extender 0.1.0, unrelated text";
     fs::write(&other, text).unwrap();
     fs::hard_link(&other, game.join("winmm.dll.new")).unwrap();
     fs::write(&backup, text).unwrap();
@@ -66,13 +66,10 @@ fn one_click_installs_and_never_leaves_a_file_that_does_not_run() {
 
     // An older one of ours is replaced. If the new one does not run, the old one comes back.
     let mut old = EXTENDER.to_vec();
-    let mark = concat!(
-        "HOI4 Script Extender ",
-        env!("CARGO_PKG_VERSION"),
-        ", single player only"
-    );
+    let mark = concat!("HOI4 Script Extender ", env!("CARGO_PKG_VERSION"), ", ");
     let at = old.windows(mark.len()).position(|s| s == mark.as_bytes()).unwrap();
-    let earlier = b"HOI4 Script Extender 0.0.1, single player only";
+    let earlier = b"HOI4 Script Extender 0.0.1, ";
+    assert_eq!(earlier.len(), mark.len());
     old[at..at + earlier.len()].copy_from_slice(earlier);
     assert_eq!(version(&old), Some(vec![0, 0, 1]));
     fs::write(&file, &old).unwrap();

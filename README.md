@@ -7,9 +7,9 @@ Give a country war support when it wins a battle, close a pass for the winter or
 *Two views from a test campaign. State flags give Brandenburg and Saxony a red and blue glow and cover central Italy in ash and frost.*
 
 > [!IMPORTANT]
-> Version **0.1.0** supports **Windows x64, single player** on the Hearts of Iron IV **1.20.3.0.ffbb (02c5)** Steam open beta. Other builds leave the extensions off. Back up your saves first.
+> Version **0.1.1** supports **Windows x64** on the Hearts of Iron IV **1.20.3.0.bb4c (9926)** Steam open beta. Other builds leave the extensions off. Back up your saves first.
 >
-> Before multiplayer, close the game, remove the extender and disable mods that require it. A mod can still see a positive trigger in a shared game. Changes to files as the game reads them may affect the checksum. Multiplayer compatibility has not been verified.
+> In a shared game every player needs the same version of the extender and the same mods. This is new and not tested yet, and in 0.1.1 the effects pause in shared games. Changes to files as the game reads them may affect the checksum.
 
 ## Install and remove
 

@@ -30,8 +30,8 @@ fn the_flag_lets_the_button_go_down_to_nothing() {
     let places = lines::Places { clamp: at(page), ..lines::PLACES[0] };
 
     let game = block(0x400);
-    let mut table = [0usize; 18];
-    table[17] = session as *const () as usize;
+    let mut table = [0usize; BUILDS[0].session_slot + 1];
+    table[BUILDS[0].session_slot] = session as *const () as usize;
     let table = leak(table);
     let server_table = leak([0usize]);
     let server = leak([server_table]);
@@ -47,6 +47,9 @@ fn the_flag_lets_the_button_go_down_to_nothing() {
         single_player_server_table: server_table,
         game_state: leak([game]),
         text_of_token: at(text_of_token as *const () as usize),
+        session_server: 0x40,
+        flag_stride: 0x30,
+        flag_value: 0x28,
         ..BUILDS[0]
     };
     let tick = || {
@@ -60,10 +63,10 @@ fn the_flag_lets_the_button_go_down_to_nothing() {
     unsafe { lines::install_at(0, &places).unwrap() };
     tick();
     assert_eq!(lowest(), 1);
-    unsafe { put(game + 0x258, store(&[("hse_lines_can_stop", 1)])) };
+    unsafe { put(game + build.global_flags, store(&[("hse_lines_can_stop", 1)])) };
     tick();
     assert_eq!(lowest(), 0);
-    unsafe { put(game + 0x258, 0usize) };
+    unsafe { put(game + build.global_flags, 0usize) };
     unsafe { put(page, bytes[0] ^ 1) };
     tick();
     assert_eq!(lowest(), 0, "another program changed the instruction");

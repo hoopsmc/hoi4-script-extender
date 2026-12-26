@@ -84,7 +84,7 @@ on_actions = {
 		}
 	}
 
-	# ROOT = the country that lost it in battle
+	# ROOT = the country that owned the division before removal
 	hse_on_division_destroyed = {
 		effect = {
 			log = "HSE moments: [ROOT.GetName] lost a division"

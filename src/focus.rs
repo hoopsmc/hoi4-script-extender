@@ -19,9 +19,9 @@ pub struct Places {
 }
 
 pub const BUILDS: &[(&str, Places)] = &[(
-    "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
+    "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
     Places {
-        complete: code(0x2ed570, 0x2df2_2d31_4c0e_df50),
+        complete: code(0x13a6d80, 0xc3ac_fddf_6122_00c0),
         complete_length: 15,
         progress_country: 8,
         country_tag: 8,

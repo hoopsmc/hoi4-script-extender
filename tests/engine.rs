@@ -98,12 +98,12 @@ fn a_captured_province_reaches_the_script_after_the_hour_and_only_in_single_play
     SETTER.store(page, SeqCst);
 
     let state = leak([0usize; 32]);
-    unsafe { ((state + 0x58) as *mut i32).write(271) };
+    unsafe { ((state + BUILDS[0].state_id) as *mut i32).write(271) };
     let province = |controller: i32| {
         let province = leak([0usize; 64]);
         unsafe {
             ((province + 0x188) as *mut i32).write(controller);
-            ((province + 0xc0) as *mut usize).write(state);
+            ((province + BUILDS[0].province_state) as *mut usize).write(state);
         }
         province
     };
@@ -112,8 +112,8 @@ fn a_captured_province_reaches_the_script_after_the_hour_and_only_in_single_play
     let single = leak([0usize; 2]);
     let server = leak([single]);
     let the_session = leak([0, 0, 0, 0, 0, 0, 0, 0, server]);
-    let mut table = [0usize; 18];
-    table[17] = session as *const c_void as usize;
+    let mut table = [0usize; BUILDS[0].session_slot + 1];
+    table[BUILDS[0].session_slot] = session as *const c_void as usize;
     let table = leak(table);
     let screen = leak([table, the_session]);
     let slot = leak([hourly as *const c_void as usize]);
@@ -130,6 +130,7 @@ fn a_captured_province_reaches_the_script_after_the_hour_and_only_in_single_play
         scope_drop: at(scope_drop as *const c_void as usize),
         scope_set_country: at(set_country as *const c_void as usize),
         scope_set_state: at(set_state as *const c_void as usize),
+        scope_state_offset: None,
         on_action_find: at(find as *const c_void as usize),
         on_action_fire: at(fire as *const c_void as usize),
         on_action_database: leak([DATABASE]),
@@ -138,6 +139,7 @@ fn a_captured_province_reaches_the_script_after_the_hour_and_only_in_single_play
         in_game_screen_table: table,
         get_session: at(session as *const () as usize),
         single_player_server_table: single,
+        session_server: 0x40,
         ..BUILDS[0]
     };
     let tick = || {
@@ -157,12 +159,13 @@ fn a_captured_province_reaches_the_script_after_the_hour_and_only_in_single_play
     assert_eq!(memory::read::<i32>(PROVINCES.lock().unwrap()[0] + 0x188), Some(7));
 
     // In a closed state the game itself changes the provinces each night. That is no capture.
-    let definition = leak([0x0101_0101_0101_0101usize; 0x2c]);
-    unsafe { ((state + 0x30) as *mut usize).write(definition) };
+    let definition = leak([0usize; 64]);
+    unsafe { ((definition + build.map.definition_impassable) as *mut u8).write(1) };
+    unsafe { ((state + build.map.state_definition) as *mut usize).write(definition) };
     change(PROVINCES.lock().unwrap()[0], 4);
     tick();
     assert_eq!(SEEN.lock().unwrap().len(), 1);
-    unsafe { ((state + 0x30) as *mut usize).write(0) };
+    unsafe { ((state + build.map.state_definition) as *mut usize).write(0) };
 
     // The same in multiplayer: the province changes, no event.
     change(PROVINCES.lock().unwrap()[0], 4);

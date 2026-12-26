@@ -7,14 +7,9 @@ use winmm::stubs;
 
 #[test]
 fn an_unknown_program_runs_normally_and_the_mod_reads_no() {
-    // target/<profile>/deps/loader-*.exe
-    let profile = std::env::current_exe()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .to_owned();
+    // Use the finished library and example, even with a separate Cargo build directory.
+    let profile = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap()
+        .join(if cfg!(debug_assertions) { "debug" } else { "release" });
     let folder = std::env::temp_dir().join(format!("hse-test-{}", std::process::id()));
     let stub = folder
         .join("common")

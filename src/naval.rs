@@ -28,14 +28,14 @@ pub struct Places {
 }
 
 pub const BUILDS: &[(&str, Places)] = &[(
-    "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
+    "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
     Places {
-        ship_sunk: code(0xde5cf0, 0xdc9e_ccb9_22ea_7a7b),
+        ship_sunk: code(0xb2dcd0, 0xdc9e_ccb9_22ea_7a7b),
         ship_sunk_length: 15,
-        side_result: code(0x1706c40, 0x60d3_efd8_0297_1575),
+        side_result: code(0x227e710, 0x60d3_efd8_0297_1575),
         side_result_length: 15,
-        ship_owner: 0x1d8,
-        ship_other_owner: 0x1dc,
+        ship_owner: 0x19c,
+        ship_other_owner: 0x1a0,
         side_leaders: 0x118,
         side_leader_count: 0x124,
         leader_country: 0x120,

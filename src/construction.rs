@@ -36,10 +36,10 @@ pub struct Places {
 }
 
 pub const BUILDS: &[(&str, Places)] = &[(
-    "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
+    "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
     Places {
-        level_done: code(0xee29a0, 0x2e92_a77d_d4cf_df4d),
-        level_done_length: 14,
+        level_done: code(0x1443530, 0xa3dc_f9e6_4596_a89e),
+        level_done_length: 13,
         construction_country: 0x2a8,
         country_tag: 8,
         building_type: 0x1e0,
@@ -47,8 +47,9 @@ pub const BUILDS: &[(&str, Places)] = &[(
         building_location: 0x1d8,
         location_is_province: 0x68,
         location_number: 0x6c,
-        damage: code(0x1172230, 0xd2de_0961_5399_f141),
-        damage_length: 15,
+        // The script effect and the outer damage loop both call this per-level function.
+        damage: code(0xdd74d0, 0x1dc2_5182_3045_f9db),
+        damage_length: 14,
         whole_levels: 0x42,
         level_health: 0x48,
         location_country: 0x70,

@@ -41,13 +41,13 @@ pub struct Places {
 }
 
 pub const PLACES: &[Places] = &[Places {
-    sha256: "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
-    add: code(0xac0950, 0xc39a_c666_71fe_cf62),
+    sha256: "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
+    add: code(0x853080, 0xc39a_c666_71fe_cf62),
     add_prologue: 14,
-    message_table: 0x2b74528,
-    message_entry: code(0x15ce8e0, 0x3493_41da_aedb_8cd7),
-    diplomatic_table: 0x2b74540,
-    diplomatic_entry: code(0x15ce8a0, 0x528f_4a27_b15e_2e67),
+    message_table: 0x2cade00,
+    message_entry: code(0x854930, 0xdf2a_ef28_0193_f20e),
+    diplomatic_table: 0x2cade18,
+    diplomatic_entry: code(0x8549b0, 0x3082_6f2a_72b0_1e8e),
 }];
 
 /// A handler that is switched off. The game's function reads only one byte of it.

@@ -78,6 +78,28 @@ pub(crate) fn active() -> bool {
     ACTIVE.load(Ordering::SeqCst)
 }
 
+/// Ask the map drawer to redraw changed borders where a standalone entry exists.
+/// An inlined refresh is only a layout fingerprint. On those builds the border
+/// picture waits for the game's own redraw. Access and supply updates are independent.
+pub(crate) unsafe fn refresh_provinces(base: usize, map: &Map, provinces: &[usize]) {
+    if map.refresh_inlined {
+        static SAID: AtomicBool = AtomicBool::new(false);
+        if !SAID.swap(true, Ordering::Relaxed) {
+            log::line("map: border lines wait for the game's own redraw");
+        }
+        return;
+    }
+    let Some(drawer) = base.checked_add(map.map_drawer).and_then(read::<usize>).filter(|&p| p != 0)
+    else { return };
+    let Some(address) = base.checked_add(map.refresh_province.rva)
+        .filter(|&at| memory::in_image_code(base, at))
+    else { return };
+    let refresh = unsafe { std::mem::transmute::<usize, Two>(address) };
+    for &province in provinces {
+        unsafe { refresh(drawer, province) };
+    }
+}
+
 pub fn check(base: usize, build: &Build) -> Result<(), String> {
     let map = &build.map;
     for (what, code) in [
@@ -246,13 +268,7 @@ unsafe fn one_state(
         }
         if now != target {
             unsafe { (mark as *mut u8).write(target) };
-            let drawer = read::<usize>(base + map.map_drawer).unwrap_or(0);
-            let refresh = unsafe { std::mem::transmute::<usize, Two>(base + map.refresh_province.rva) };
-            if drawer != 0 {
-                for &province in &provinces {
-                    unsafe { refresh(drawer, province) };
-                }
-            }
+            unsafe { refresh_provinces(base, map, &provinces) };
             let word = if target == 0 { "open" } else { "closed" };
             log::line(&format!("map: state {id} is {word}"));
         }

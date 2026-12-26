@@ -23,10 +23,10 @@ pub struct Places {
 }
 
 pub const BUILDS: &[(&str, Places)] = &[(
-    "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
+    "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
     Places {
-        execute: code(0x1727920, 0xa4e5_aacd_f175_402b),
-        slot: 0x2b8d108,
+        execute: code(0x1703720, 0xbdc2_05cd_24c9_d1bf),
+        slot: 0x2d9fae0,
         order_buyer: 0x28,
         order_seller: 0x2c,
         order_amount: 0x38,

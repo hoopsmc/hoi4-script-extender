@@ -1,12 +1,12 @@
 # Abilities for mod authors
 
-Use the Windows x64 build for **1.20.3.0.ffbb (02c5)** in single player. Copy `hse_present.txt` and each `hse_feature_<module>.txt` you need from `demo-mod/*/common/scripted_triggers/` into your mod unchanged. They answer no until the extender recognizes the game and enables the feature. Put a fallback in `else`.
+Use the Windows x64 build for **1.20.3.0.bb4c (9926)**. Copy `hse_present.txt` and each `hse_feature_<module>.txt` you need from `demo-mod/*/common/scripted_triggers/` into your mod unchanged. They answer no until the extender recognizes the game and enables the feature. Put a fallback in `else`.
 
 Use an unpacked mod. In a zipped mod all `hse_` trigger files still answer no, even when the extender fires the on-actions. A fallback can then run alongside the on-action.
 
 Most flags take effect after a game hour. Advance the clock before checking them. The game saves flags, so a flag left in place can take effect again after the extender returns. Script effects already carried out can persist without it.
 
-Remove the extender before multiplayer. An installed feature can answer yes there even when its hourly work stops. File edits can still apply and their effect on the checksum is unverified.
+In a shared game every player needs the same version of the extender and the same mods. This is new and not tested yet, and in 0.1.1 the effects pause in shared games. An installed feature can still answer yes there. Changes to files as the game reads them may affect the checksum.
 
 “Seen in the game” means an earlier run exercised that feature. It does not certify every version or combination of mods. The other entries have offline coverage only. The tables come from [abilities.json](abilities.json).
 
@@ -25,7 +25,7 @@ On_actions that the extender runs. "Time only" means: not for changes made by sc
 | Focus finished | `hse_on_focus_finished`, `..._finished_<focus>` | `hse_feature_focus` | ROOT country, after the reward. Time only | tested without the game |
 | Building level finished | `hse_on_building_finished`, `..._finished_<building>` | `hse_feature_construction` | ROOT builder, FROM state, once per level. Time only | tested without the game |
 | Building destroyed | `hse_on_building_destroyed`, `..._destroyed_<building>` | `hse_feature_construction` | ROOT country holding the location, FROM state. Damage left no working level. Whether bombing counts is open. Time only | tested without the game |
-| Division destroyed in battle or deployed | `hse_on_division_destroyed`, `hse_on_division_deployed` | `hse_feature_divisions` | ROOT its country. Destroyed: time only | tested without the game |
+| Division removed or deployed | `hse_on_division_destroyed`, `hse_on_division_deployed` | `hse_feature_divisions` | ROOT is the owning country. Reports battle losses, surrender, disbanding, scripted destruction or deletion, training and scripted creation. Transfers, ships, intel decoys and loading a save stay silent. Bulk template removal and other unrecognized routes are excluded | tested without the game |
 | Ship sunk | `hse_on_ship_sunk` | `hse_feature_naval` | ROOT owner of the ship, FROM the sinker. Time only | seen in the game |
 | Naval battle won or lost | `hse_on_naval_battle_won`, `_lost` | `hse_feature_naval` | Once per country of a side, FROM first enemy. Time only | seen in the game |
 | Decision taken | `hse_on_decision_taken`, `..._taken_<decision>` | `hse_feature_decisions` | ROOT country. Player, AI and script activation | seen in the game |
@@ -40,11 +40,11 @@ The map follows the flags. Clearing a flag brings the old state back (a way clos
 
 | What it does | Line of script | Stub trigger | What to know | State |
 |---|---|---|---|---|
-| Close or open a state | `set_state_flag = hse_closed` or `hse_open` (state scope) | `hse_feature_map` | Closed wins | seen in the game |
+| Close or open a state | `set_state_flag = hse_closed` or `hse_open` (state scope) | `hse_feature_map` | Closed wins. The rule changes at once. The drawn border line follows when the game next redraws it. | seen in the game |
 | Change a state's terrain | `set_state_flag = hse_terrain_<category>` (state scope) | `hse_feature_map` | Use a land terrain such as `marsh`. A campaign log confirmed the change and restoration in all seven provinces of Iceland. Competing terrain requests for one state cancel each other | seen in the game |
 | Change one province's terrain | `set_global_flag = hse_terrain_<province>_<category>` | `hse_feature_province_terrain` | Overrides the state's terrain. Different requests for one province cancel each other | seen in the game |
-| Close a border | `set_global_flag = hse_border_closed_<a>_<b>` | `hse_feature_border` | Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check | seen in the game |
-| Open an impassable border | `set_global_flag = hse_border_open_<a>_<b>` | `hse_feature_border` | Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified | seen in the game |
+| Close a border | `set_global_flag = hse_border_closed_<a>_<b>` | `hse_feature_border` | Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check. The rule changes at once. The drawn border line follows when the game next redraws it. | seen in the game |
+| Open an impassable border | `set_global_flag = hse_border_open_<a>_<b>` | `hse_feature_border` | Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified. The rule changes at once. The drawn border line follows when the game next redraws it. | seen in the game |
 | Colour the ground of a state | `set_state_flag = { flag = hse_ground_burned value = 60 }` in state scope. Also `hse_ground_frost` or `hse_ground_dark` | `hse_feature_ground` | Cosmetic. Set tint strength with `value` (20% to 90% in steps of 10 percentage points). Burned takes priority over frost, then dark. Near the coast, shallow water can show stepped edges | seen in the game |
 | Pulse a red or blue glow at the edge of a state | `set_state_flag = hse_ground_glow_red` or `hse_ground_glow_blue` (state scope) | `hse_feature_ground` | One strength. Red takes priority over blue. Both override ground tints. Both colours were visible near and far over Brandenburg and Saxony. The pulse is subtle | seen in the game |
 | Way between far provinces (experimental) | `set_global_flag = hse_way_<a>_<b>` | `hse_feature_tunnel` | Unknown whether AI, pathfinding and supply use it. A closed border wins. Clearing the way leaves an impassable border | tested without the game |

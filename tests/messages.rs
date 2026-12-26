@@ -61,8 +61,8 @@ fn hidden_messages_are_deleted_and_the_others_arrive() {
     };
 
     let game = block(0x400);
-    let mut table = [0usize; 18];
-    table[17] = session as *const () as usize;
+    let mut table = [0usize; BUILDS[0].session_slot + 1];
+    table[BUILDS[0].session_slot] = session as *const () as usize;
     let table = leak(table);
     let server_table = leak([0usize]);
     let server = leak([server_table]);
@@ -78,6 +78,9 @@ fn hidden_messages_are_deleted_and_the_others_arrive() {
         single_player_server_table: server_table,
         game_state: leak([game]),
         text_of_token: at(text_of_token as *const () as usize),
+        session_server: 0x40,
+        flag_stride: 0x30,
+        flag_value: 0x28,
         ..BUILDS[0]
     };
     let tick = || {
@@ -100,19 +103,19 @@ fn hidden_messages_are_deleted_and_the_others_arrive() {
     unsafe { messages::install_at(0, &places).unwrap() };
     assert!(arrives(news) && arrives(treaty));
 
-    unsafe { put(game + 0x258, store(&[("hse_diplomatic_messages_hidden", 1)])) };
+    unsafe { put(game + build.global_flags, store(&[("hse_diplomatic_messages_hidden", 1)])) };
     tick();
     assert!(arrives(news) && !arrives(treaty));
 
     // Without an hour in between, and with an ending of the mod's own.
-    unsafe { put(game + 0x258, store(&[("hse_messages_hidden_mymod", 1)])) };
+    unsafe { put(game + build.global_flags, store(&[("hse_messages_hidden_mymod", 1)])) };
     assert!(!arrives(news) && !arrives(treaty));
     assert_eq!(*DELETED.lock().unwrap(), [treaty, news, treaty]);
 
     unsafe { put(server, 0usize) };
     assert!(arrives(news) && arrives(treaty), "before the first tick of a shared session");
     unsafe { put(server, server_table) };
-    unsafe { put(game + 0x258, 0usize) };
+    unsafe { put(game + build.global_flags, 0usize) };
     assert!(arrives(news));
     unsafe { messages::uninstall() };
     unsafe { hour::uninstall() };

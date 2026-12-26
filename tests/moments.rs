@@ -13,7 +13,7 @@ use winmm::build_table::{BUILDS, Build, Code};
 use winmm::modules::Module;
 use winmm::{events, hour, memory, modules};
 
-const SIZE: usize = 0x3600000;
+const SIZE: usize = 0x3a5c000;
 const LOAD: usize = 0x1f00;
 type Four = unsafe extern "system" fn(usize, usize, usize, usize) -> usize;
 type Six = unsafe extern "system" fn(usize, usize, usize, usize, usize, usize) -> usize;
@@ -23,7 +23,6 @@ static TICK: Mutex<Option<Box<dyn FnOnce() + Send>>> = Mutex::new(None);
 static NAMES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static SEEN: Mutex<Vec<(String, Vec<i32>)>> = Mutex::new(Vec::new());
 static TEXT: AtomicUsize = AtomicUsize::new(0);
-static ADD_UNIT: AtomicUsize = AtomicUsize::new(0);
 
 /// Plain memory that stays for the whole test.
 fn words<const N: usize>(values: &[(usize, usize)]) -> usize {
@@ -46,7 +45,7 @@ fn country(tag: i32) -> usize {
 }
 fn unit(tag: i32) -> usize {
     let unit = object(&[]);
-    number(unit + 0x1d8, tag);
+    number(unit + 0x19c, tag);
     unit
 }
 /// One of the game's lists: the pointer and, elsewhere, the count.
@@ -75,6 +74,7 @@ impl Image {
         Self { base }
     }
     fn put(&self, rva: usize, bytes: &[u8]) {
+        assert!(rva <= SIZE && bytes.len() <= SIZE - rva, "outside the stand-in image");
         let at = (self.base + rva) as *const _;
         unsafe {
             assert!(!VirtualAlloc(at, bytes.len(), MEM_COMMIT, PAGE_EXECUTE_READWRITE).is_null());
@@ -195,10 +195,6 @@ unsafe extern "system" fn set_level(status: usize, level: usize, _: usize, _: us
     number(status + 0x174, level as i32);
     5
 }
-unsafe extern "system" fn deploying(country: usize, _: usize, _: usize, _: usize) -> usize {
-    let add: Four = unsafe { std::mem::transmute(ADD_UNIT.load(SeqCst)) };
-    unsafe { add(country, 0, 0, 0) }
-}
 
 /// A single-player session around the module `name`, one hour of the game, and what reached script.
 fn hour_of(
@@ -227,15 +223,16 @@ fn hours_of(
     // The two function tables stand inside the image, as in the game.
     let (table_at, single_at) = (0x2100, 0x2200);
     let server = words::<1>(&[(0, base + single_at)]);
-    let the_session = object(&[(0x40, server)]);
+    let the_session = object(&[(BUILDS[0].session_server, server)]);
     let screen = words::<2>(&[(0, base + table_at), (8, the_session)]);
-    let mut build = BUILDS[0];
+    let mut build = Build { flag_stride: 0x30, flag_value: 0x28, ..BUILDS[0] };
     build.hourly = image.code(0x1000, hourly as *const () as usize);
     build.load_game = image.code(LOAD, loading as *const () as usize);
     build.scope_new = image.code(0x1100, scope_new as *const () as usize);
     build.scope_drop = image.code(0x1200, scope_drop as *const () as usize);
     build.scope_set_country = image.code(0x1300, set_country as *const () as usize);
     build.scope_set_state = image.code(0x1400, set_state as *const () as usize);
+    build.scope_state_offset = None;
     build.on_action_find = image.code(0x1500, find as *const () as usize);
     build.on_action_fire = image.code(0x1600, fire as *const () as usize);
     build.text_of_token = image.code(0x1700, text_of_token as *const () as usize);
@@ -250,7 +247,7 @@ fn hours_of(
     build.on_action_database = data + 8;
     build.in_game_screen = data + 16;
     build.get_session = image.code(0x1800, session as *const () as usize);
-    image.put(table_at + 17 * 8, &(base + build.get_session.rva).to_le_bytes());
+    image.put(table_at + build.session_slot * 8, &(base + build.get_session.rva).to_le_bytes());
     build.in_game_screen_table = table_at;
     build.single_player_server_table = single_at;
     prepare(&image, &mut build);
@@ -282,6 +279,30 @@ fn seen(expected: &[(&str, &[i32])]) -> Vec<(String, Vec<i32>)> {
 }
 
 #[test]
+fn inline_state_setter_resets_before_writing_the_state_id() {
+    use events::Who::{Country, State};
+    static RESETS: AtomicUsize = AtomicUsize::new(0);
+    unsafe extern "system" fn reset(scope: *mut u8) {
+        RESETS.fetch_add(1, SeqCst);
+        unsafe { scope.add(0xa8).cast::<i32>().write(0) };
+    }
+    unsafe fn uninstall() {}
+    let out = hours_of(
+        1,
+        |_, _| {},
+        uninstall,
+        |image, build| {
+            build.scope_set_state = image.code(0x1400, reset as *const () as usize);
+            build.scope_state_offset = Some(0xa8);
+        },
+        |_| {},
+        |_| events::note("hse_test_state_scope", &[Country(7), State(271), Country(4)]),
+    );
+    assert_eq!(RESETS.load(SeqCst), 1);
+    assert_eq!(out, seen(&[("hse_test_state_scope", &[7, 271, 4])]));
+}
+
+#[test]
 fn battles_tell_each_side_at_start_and_end() {
     if common::no_game() {
         return;
@@ -304,8 +325,8 @@ fn battles_tell_each_side_at_start_and_end() {
             let table = places.land_tables[0];
             unsafe { (combat as *mut usize).write(image.base + table) };
             // What takes back the first instructions.
-            let back = [0x48, 0x83, 0xc4, 0x20, 0x41, 0x5e, 0x48, 0x8b, 0x6c, 0x24, 0x20];
-            let first = common::real_more(&places.add_combat, 17);
+            let back = [0x48, 0x81, 0xc4, 0xa0, 0, 0, 0, 0x5f];
+            let first = common::real_more(&places.add_combat, 18);
             image.function(places.add_combat.rva, &first, &back, nothing as *const () as usize);
             let back = [0x48, 0x83, 0xc4, 0x20, 0x5f];
             let first = &common::real(&places.battle_end);
@@ -349,9 +370,9 @@ fn a_finished_technology_is_reported_with_its_name() {
         "technology",
         |image, _| {
             TEXT.store(name("radio"), SeqCst);
-            let back = [0x48, 0x83, 0xc4, 0x30, 0x5b];
+            let back = [0x48, 0x83, 0xc4, 0x30, 0x5e];
             let target = set_level as *const () as usize;
-            image.function(places.set_level.rva, &common::real(&places.set_level), &back, target);
+            image.function(places.set_level.rva, &common::real_more(&places.set_level, 17), &back, target);
         },
         // While a save loads.
         move |image| change(image, 1),
@@ -380,8 +401,8 @@ fn a_finished_focus_is_reported_with_its_name() {
     let out = hour_of(
         "focus",
         |image, _| {
-            // pop r15, r14, r13, r12, rdi, rsi, rbp, rbx
-            let back = [0x41, 0x5f, 0x41, 0x5e, 0x41, 0x5d, 0x41, 0x5c, 0x5f, 0x5e, 0x5d, 0x5b];
+            // pop r15, r14, r13, r12, rdi, rsi, rbx, rbp
+            let back = [0x41, 0x5f, 0x41, 0x5e, 0x41, 0x5d, 0x41, 0x5c, 0x5f, 0x5e, 0x5b, 0x5d];
             let first = common::real_more(&places.complete, 17);
             image.function(places.complete.rva, &first, &back, nothing as *const () as usize);
         },
@@ -416,13 +437,13 @@ fn finished_and_destroyed_buildings_name_country_state_and_type() {
     number(bombed + 0x42, 1);
     // One state, number 34, with province 900.
     let province = object(&[]);
-    number(province + 0xa4, 900);
+    number(province + BUILDS[0].map.province_id, 900);
     number(province + 0x188, 8);
     let state = object(&[]);
     number(state + 0x58, 34);
-    list(state, 0x18, 0x24, &[province]);
+    list(state, BUILDS[0].map.state_provinces, BUILDS[0].map.state_province_count, &[province]);
     let game = object(&[]);
-    list(game, 0x2c8, 0x2d4, &[0, state]);
+    list(game, BUILDS[0].map.states, BUILDS[0].map.state_count, &[0, state]);
     let out = hours_of(
         2,
         |base, build| unsafe { winmm::construction::install(base, build).unwrap() },
@@ -431,13 +452,13 @@ fn finished_and_destroyed_buildings_name_country_state_and_type() {
             image.put(0x3000, &game.to_le_bytes());
             build.game_state = 0x3000;
             TEXT.store(name("dockyard"), SeqCst);
-            let back = [0x48, 0x83, 0xc4, 0x40, 0x5b];
-            // The number at the end leads to data of the game: here to none.
-            let first = [&common::real_more(&places.level_done, 17)[..], &[0; 4]].concat();
+            let back = [0x48, 0x83, 0xc4, 0x40, 0x41, 0x5e, 0x5f, 0x5d];
+            // Return from the trampoline to the original RIP-relative LEA.
+            let first = common::real_more(&places.level_done, 20);
             image.function(places.level_done.rva, &first, &back, nothing as *const () as usize);
-            // The 16th byte is "push rbx": take it back.
+            let back = [0x41, 0x5d, 0x41, 0x5c, 0x5f, 0x5e];
             let target = damaging as *const () as usize;
-            image.function(places.damage.rva, &common::real(&places.damage), &[0x5b], target);
+            image.function(places.damage.rva, &common::real_more(&places.damage, 16), &back, target);
         },
         |_| {},
         move |image| unsafe {
@@ -453,12 +474,12 @@ fn finished_and_destroyed_buildings_name_country_state_and_type() {
             // A loaded game can reuse the game object and leave both old objects readable.
             *TICK.lock().unwrap() = Some(Box::new(move || {
                 let new_province = object(&[]);
-                number(new_province + 0xa4, 900);
+                number(new_province + BUILDS[0].map.province_id, 900);
                 number(new_province + 0x188, 9);
                 let new_state = object(&[]);
                 number(new_state + 0x58, 35);
-                list(new_state, 0x18, 0x24, &[new_province]);
-                list(game, 0x2c8, 0x2d4, &[0, new_state]);
+                list(new_state, BUILDS[0].map.state_provinces, BUILDS[0].map.state_province_count, &[new_province]);
+                list(game, BUILDS[0].map.states, BUILDS[0].map.state_count, &[0, new_state]);
                 number(bombed + 0x42, 1);
                 damage(bombed, 0, 0, 0, 55, 66);
             }));
@@ -484,40 +505,87 @@ fn divisions_are_reported_when_destroyed_and_when_deployed() {
     if common::no_game() {
         return;
     }
-    let places = &winmm::divisions::BUILDS[0].1;
-    let six = country(6);
-    let lost = unit(8);
+    let p = &winmm::divisions::BUILDS[0].1;
+    let army = move |image: &Image, id: usize, tag: i32| {
+        object(&[
+            (0, image.base + p.army_table),
+            (p.handle, id),
+            (p.unit_owner, tag as usize),
+            (p.template, object(&[])),
+        ])
+    };
     let out = hour_of(
         "divisions",
         |image, _| {
-            let back = [0x48, 0x83, 0xc4, 0x58, 0x41, 0x5f, 0x5b];
-            let first = common::real_more(&places.destroyed, 19);
-            image.function(places.destroyed.rva, &first, &back, nothing as *const () as usize);
-            // pop r15, r14, r13, r12, rdi, rsi, rbp
-            let back = [0x41, 0x5f, 0x41, 0x5e, 0x41, 0x5d, 0x41, 0x5c, 0x5f, 0x5e, 0x5d];
-            let target = deploying as *const () as usize;
-            image.function(places.deploy.rva, &common::real(&places.deploy), &back, target);
-            // The 16 known bytes and the rest of the last instruction.
-            let first = common::real_more(&places.add_unit, 19);
-            let back = [0x48, 0x83, 0xc4, 0x50, 0x41, 0x5f, 0x41, 0x5e, 0x5f, 0x5d, 0x5b];
-            image.function(places.add_unit.rva, &first, &back, nothing as *const () as usize);
-            ADD_UNIT.store(image.base + places.add_unit.rva, SeqCst);
+            let target = nothing as *const () as usize;
+            image.function(p.remove.rva, &common::real(&p.remove), &[0x5d], target);
+            let back = [0x48, 0x81, 0xc4, 0x40, 0x01, 0, 0, 0x5f, 0x5e, 0x5d];
+            image.function(p.defer.rva, &common::real_more(&p.defer, 17), &back, target);
+            let back = [0x48, 0x83, 0xc4, 0x58, 0x41, 0x5e, 0x41, 0x5d, 0x41, 0x5c, 0x5f, 0x5b, 0x5d];
+            image.function(p.add_unit.rva, &common::real_more(&p.add_unit, 17), &back, target);
+            // Give the calls their actual addresses in the stand-in image.
+            for (sites, target) in [
+                (p.direct, p.remove.rva),
+                (std::slice::from_ref(&p.drain), p.remove.rva),
+                (p.queued, p.defer.rva),
+                (p.additions, p.add_unit.rva),
+            ] {
+                for &site in sites {
+                    let mut code = vec![0x48, 0x83, 0xec, 0x28, 0xe8];
+                    code.extend(((target as i64 - (site + 5) as i64) as i32).to_le_bytes());
+                    code.extend([0x48, 0x83, 0xc4, 0x28, 0xc3]);
+                    image.put(site - 4, &code);
+                }
+            }
         },
-        // The player deploys in a pause. A unit that moves to a country otherwise is no news.
         move |image| unsafe {
-            let places = &winmm::divisions::BUILDS[0].1;
-            image.call(places.add_unit.rva)(country(9), 0, 0, 0);
-            image.call(places.deploy.rva)(six, 0, 0, 0);
+            let six = country(6);
+            let other = army(image, 99, 6);
+            // An unrecognized transfer, non-army and unrelated drain produce no event.
+            image.call(p.add_unit.rva)(six, other, 0, 0);
+            image.call(p.remove.rva)(0, other, 0, 0);
+            image.call(p.drain - 4)(0, other, 0, 1);
+            image.call(p.direct[0] - 4)(0, unit(8), 0, 1);
+            let wrong_kind = army(image, 30, 6);
+            number(wrong_kind + p.unit_type, 13);
+            image.call(p.additions[0] - 4)(six, wrong_kind, 1, 0);
+            image.call(p.direct[0] - 4)(0, wrong_kind, 0, 1);
+            // Intel decoys share the army vtable. Neither they nor an incomplete
+            // army with no template should produce a deployment or a loss.
+            for (id, template) in [(31, object(&[(p.fake_intel, 1)])), (32, 0)] {
+                let fake = army(image, id, 6);
+                ((fake + p.template) as *mut usize).write_unaligned(template);
+                image.call(p.additions[2] - 4)(six, fake, 0, 0);
+                image.call(p.direct[0] - 4)(0, fake, 0, 1);
+                image.call(p.queued[0] - 4)(0, fake, 0, 0);
+                image.call(p.drain - 4)(0, fake, 0, 1);
+            }
+            for (i, &site) in p.additions.iter().enumerate() {
+                let one = army(image, 10 + i, 6);
+                image.call(site - 4)(six, one, 1, 0);
+                image.call(site - 4)(six, one, 1, 0);
+            }
         },
         move |image| unsafe {
-            let places = &winmm::divisions::BUILDS[0].1;
-            image.call(places.destroyed.rva)(object(&[]), lost, 0, 0);
+            for (i, &site) in p.direct.iter().enumerate() {
+                let one = army(image, 40 + i, 8);
+                image.call(site - 4)(0, one, 0, 1);
+                image.call(site - 4)(0, one, 0, 1);
+            }
+            for (i, &site) in p.queued.iter().enumerate() {
+                let one = army(image, 80 + i, 9);
+                image.call(site - 4)(0, one, 0, 0);
+                image.call(p.drain - 4)(0, army(image, 80 + i + (1 << 32), 9), 0, 1);
+                image.call(p.drain - 4)(0, one, 0, 1);
+                image.call(p.drain - 4)(0, one, 0, 1);
+            }
+            image.call(p.queued[0] - 4)(0, army(image, 87, 7), 0, 0);
         },
     );
-    assert_eq!(
-        out,
-        seen(&[("hse_on_division_deployed", &[6]), ("hse_on_division_destroyed", &[8])])
-    );
+    let mut expected = vec![("hse_on_division_deployed".to_owned(), vec![6]); p.additions.len()];
+    expected.extend(vec![("hse_on_division_destroyed".to_owned(), vec![8]); p.direct.len()]);
+    expected.extend(vec![("hse_on_division_destroyed".to_owned(), vec![9]); p.queued.len()]);
+    assert_eq!(out, expected);
 }
 
 #[test]
@@ -583,13 +651,13 @@ fn a_taken_decision_is_reported_also_from_a_pause() {
     let out = hour_of(
         "decisions",
         |image, build| {
-            // Exercise the real load entry and undo the four pushes.
+            // Exercise the real load entry and undo its seven pushes.
             let first = common::real(&BUILDS[0].load_game);
-            let back = [0x41, 0x5e, 0x41, 0x5c, 0x5f, 0x5d];
+            let back = [0x41, 0x5f, 0x41, 0x5e, 0x41, 0x5d, 0x41, 0x5c, 0x5f, 0x5e, 0x5d];
             image.function(LOAD, &first, &back, loading as *const () as usize);
             build.load_game = Code::of(LOAD, first);
-            let back = [0x48, 0x83, 0xc4, 0x20, 0x5f, 0x5e, 0x5b];
-            let first = common::real_more(&places.take, 18);
+            let back = [0x48, 0x83, 0xc4, 0x20, 0x5f, 0x5e, 0x5d];
+            let first = common::real_more(&places.take, 17);
             image.function(places.take.rva, &first, &back, nothing as *const () as usize);
         },
         move |image| unsafe {
@@ -623,12 +691,14 @@ fn a_chosen_focus_is_reported_as_started() {
     let out = hour_of(
         "focus_start",
         |image, _| {
-            // The 16 bytes end inside a call of a function 0x9fae further on: that one returns.
-            let first = [&common::real(&places.execute)[..], &[0, 0]].concat();
-            image.put(places.execute.rva + first.len() + 0x9fae, &[0xc3]);
-            let back = [0x48, 0x83, 0xc4, 0x20, 0x5b];
+            // The first load uses an image-relative address. The tag is nonzero
+            // and the optional table is absent in this synthetic campaign.
+            let first = common::real_more(&places.execute, 18);
+            let displacement = i32::from_le_bytes(first[14..18].try_into().unwrap());
+            let table = (places.execute.rva + first.len()).checked_add_signed(displacement as isize).unwrap();
+            image.put(table, &0usize.to_le_bytes());
             let target = nothing as *const () as usize;
-            image.function(places.execute.rva, &first, &back, target);
+            image.function(places.execute.rva, &first, &[], target);
             let entry = image.base + places.execute.rva;
             image.put(places.slot, &entry.to_le_bytes());
         },
@@ -675,14 +745,26 @@ unsafe extern "system" fn posting(poster: usize, _: usize, at_once: usize, _: us
     let army = ARMY.load(SeqCst);
     if memory::read::<i32>(army + 0xa4) == Some(0) {
         let order = object(&[]);
-        number(order + 0xb8, 800);
-        number(order + 0x244, 31);
+        number(order + 0x90, 800);
+        number(order + 0x21c, 31);
         list(army, 0x98, 0xa4, &[order]);
     }
     0
 }
 unsafe extern "system" fn yes(_: usize, _: usize, _: usize, _: usize) -> usize {
     1
+}
+unsafe extern "system" fn whole_unit(unit: usize) -> usize {
+    unit
+}
+unsafe extern "system" fn allowed_source(province: usize, army: usize) -> u8 {
+    u8::from(army == ARMY.load(SeqCst)
+        && memory::read::<i32>(province + BUILDS[0].map.province_id) == Some(800))
+}
+unsafe extern "system" fn allowed_target(order: usize, province: usize) -> u8 {
+    u8::from(memory::read::<usize>(order + 0x38) == Some(ARMY.load(SeqCst))
+        && memory::read::<i32>(order + 0x90) == Some(800)
+        && memory::read::<i32>(province + BUILDS[0].map.province_id) == Some(900))
 }
 unsafe extern "system" fn no(_: usize, _: usize, _: usize, _: usize) -> usize {
     0
@@ -715,17 +797,17 @@ fn plan_landing(reload: bool) {
     number(template + 0x5cc, 0x100);
     let division = |tag: i32| {
         let unit = object(&[(0xc0, army), (0x138, template)]);
-        number(unit + 0x1d8, tag);
+        number(unit + 0x19c, tag);
         unit
     };
     let units = [division(5), division(6), division(5)];
     let base_province = object(&[]);
-    number(base_province + 0xa4, 800);
+    number(base_province + BUILDS[0].map.province_id, 800);
     list(base_province, 0x110, 0x11c, &units);
     let target = object(&[]);
-    number(target + 0xa4, 900);
+    number(target + BUILDS[0].map.province_id, 900);
     let state = object(&[]);
-    list(state, 0x18, 0x24, &[base_province, target]);
+    list(state, BUILDS[0].map.state_provinces, BUILDS[0].map.state_province_count, &[base_province, target]);
     let store = object(&[]);
     let entry = object(&[]);
     number(entry + 8, 77);
@@ -734,8 +816,8 @@ fn plan_landing(reload: bool) {
     let owner = country(5);
     unsafe { ((owner + 0x230) as *mut usize).write(store) };
     let game = words::<256>(&[]);
-    list(game, 0x2c8, 0x2d4, &[state]);
-    list(game, 0x310, 0x31c, &[owner]);
+    list(game, BUILDS[0].map.states, BUILDS[0].map.state_count, &[state]);
+    list(game, 0x2d0, 0x2dc, &[owner]);
     let takes = object(&[]);
     ORDER.store(takes, SeqCst);
     POSTED.lock().unwrap().clear();
@@ -749,16 +831,16 @@ fn plan_landing(reload: bool) {
             post: at(0x3100, posting as *const () as usize),
             source: at(0x3200, source_order as *const () as usize),
             target: at(0x3300, target_order as *const () as usize),
-            may_start: at(0x3400, yes as *const () as usize),
-            may_land: at(0x3500, yes as *const () as usize),
+            may_start: at(0x3400, allowed_source as *const () as usize),
+            may_land: at(0x3500, allowed_target as *const () as usize),
             in_transport: at(0x3600, no as *const () as usize),
             busy_with: at(0x3700, no as *const () as usize),
-            cannot_move: at(0x3800, no as *const () as usize),
+            movement_check: at(0x3800, no as *const () as usize),
             army_table: 0x3900,
             app: 0x3a00,
             ..*real
         }));
-        for (slot, to) in [(5, yes as *const () as usize), (8, yes as *const () as usize)] {
+        for (slot, to) in [(5, yes as *const () as usize), (8, whole_unit as *const () as usize)] {
             image.put(0x3900 + 8 * slot, &to.to_le_bytes());
         }
         let app = words::<1>(&[(0, base + 0x3b00)]);
@@ -814,12 +896,9 @@ fn an_ordered_trade_is_reported_with_buyer_and_seller() {
     let out = hour_of(
         "trade",
         |image, _| {
-            // Three registers are kept and r14 pushed, and all is taken back.
+            // Undo the real stack allocation and restore RDI.
             let first = common::real_more(&places.execute, 17);
-            let back = [
-                0x41, 0x5e, 0x48, 0x8b, 0x5c, 0x24, 0x10, 0x48, 0x8b, 0x74, 0x24, 0x18, 0x48, 0x8b,
-                0x7c, 0x24, 0x20,
-            ];
+            let back = [0x48, 0x83, 0xc4, 0x20, 0x5f];
             let target = nothing as *const () as usize;
             image.function(places.execute.rva, &first, &back, target);
             let entry = image.base + places.execute.rva;
@@ -855,33 +934,37 @@ fn a_country_learns_which_states_its_war_is_about() {
         number(state + 0x58, id);
         state
     });
-    let goal = object(&[(0x30, 78), (0x38, 6 | 7 << 32)]);
-    list(goal, 0x48, 0x54, &states);
-    let other = object(&[(0x30, 78), (0x38, 6 | 8 << 32)]);
-    list(other, 0x48, 0x54, &[states[1]]);
-    let empty = object(&[(0x30, 78), (0x38, 6 | 9 << 32)]);
-    let stopped = object(&[(0x30, 78), (0x38, 6 | 10 << 32)]);
+    let make_goal = |enemy: i32| {
+        let value = object(&[]);
+        number(value + 0x1c, 78);
+        number(value + 0x20, 6);
+        number(value + 0x24, enemy);
+        value
+    };
+    let [goal, other, empty, stopped] = [7, 8, 9, 10].map(make_goal);
+    list(goal, 0x30, 0x3c, &states);
+    list(other, 0x30, 0x3c, &[states[1]]);
     for (slot, value) in GOALS.iter().zip([goal, other, empty, stopped]) {
         slot.store(value, SeqCst);
     }
     // Two relations point to the same multi-enemy war. One other war has ended.
-    let (war, ended) = (object(&[]), object(&[(0x48, 1 << 8)]));
+    let (war, ended) = (object(&[]), object(&[(0x20, 1 << 8)]));
     let key = |n: usize| n | 4713 << 32;
-    list(war, 0x168, 0x174, &[key(1036), key(1037), key(1036)]);
-    list(war, 0x180, 0x18c, &[key(1038)]);
-    list(ended, 0x168, 0x174, &[key(1039)]);
-    let relations = [war, ended, war].map(|war| object(&[(0x2e8, war)]));
-    let diplomacy = object(&[]);
-    list(diplomacy, 0x8, 0x14, &[0, relations[0], relations[1], relations[2]]);
+    list(war, 0x140, 0x14c, &[key(1036), key(1037), key(1036)]);
+    list(war, 0x158, 0x164, &[key(1038)]);
+    list(ended, 0x140, 0x14c, &[key(1039)]);
+    let relations = object(&[(0x1c0, war), (0x2c0, ended), (0x3c0, war)]);
+    let diplomacy = object(&[(0x8, relations)]);
+    number(diplomacy + 0x10, 4);
     let store = object(&[]);
     let entry = object(&[]);
     number(entry + 8, 78);
     unsafe { ((store + 8) as *mut usize).write(entry) };
     number(store + 20, 1);
-    let owner = words::<1024>(&[(0x230, store), (0xf88, diplomacy)]);
+    let owner = words::<1024>(&[(0x230, store), (0xf68, diplomacy)]);
     number(owner + 8, 6);
     let game = object(&[]);
-    list(game, 0x310, 0x31c, &[owner]);
+    list(game, 0x2d0, 0x2dc, &[owner]);
     let install = |base: usize, _: &Build| {
         let find = Image { base }.code(0x3000, goal_of as *const () as usize);
         let places = war_goals::Places { find, proofs: &[], ..war_goals::BUILDS[0].1 };

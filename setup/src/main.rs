@@ -18,6 +18,7 @@ const TITLE: &str = match option_env!("HSE_TITLE") {
     None => "HOI4 Script Extender",
 };
 const APPS: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\hoi4-script-extender";
+const SHARED: &str = "In a shared game every player needs the same version of the extender and the same mods. This is new and not tested yet, and in 0.1.1 the effects pause in shared games. Changes to files as the game reads them may affect the checksum.";
 
 fn read(root: HKEY, key: &str, name: &str) -> io::Result<Option<String>> {
     let mut text = [0u16; 1024];
@@ -271,6 +272,7 @@ fn main() -> ExitCode {
     let result = work(has("--uninstall"));
     if !quiet {
         match &result {
+            Ok(text) if !has("--uninstall") => say(&format!("{text}\n\n{SHARED}"), MB_ICONINFORMATION),
             Ok(text) => say(text, MB_ICONINFORMATION),
             Err(problem) => say(&explain(problem), MB_ICONWARNING),
         }

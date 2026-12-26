@@ -5,7 +5,7 @@ mod world_stand;
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
-use winmm::build_table::{Build, Map};
+use winmm::build_table::{BUILDS, Build, Map};
 use winmm::{map, memory, province_terrain};
 use world_stand::*;
 
@@ -20,9 +20,9 @@ unsafe extern "system" fn nothing(_: usize, _: usize) -> usize {
 
 fn terrain(name: &str, mask: u32) -> usize {
     let terrain = leak([0; 24]);
-    put(terrain + 8, number(name));
-    put(terrain + 0x10, 1u8);
-    put(terrain + 0x8c, mask);
+    put(terrain + BUILDS[0].map.terrain_token, number(name));
+    put(terrain + BUILDS[0].map.terrain_valid, 1u8);
+    put(terrain + BUILDS[0].map.terrain_mask, mask);
     terrain
 }
 
@@ -36,7 +36,7 @@ fn one_province_changes_and_keeps_its_wish_inside_a_changed_state() {
     DATABASE.store(types, SeqCst);
     let ground = || {
         let map = leak([0; 32]);
-        put(map + 0xa8, plains);
+        put(map + BUILDS[0].map.map_terrain, plains);
         map
     };
     let (first, second) = (ground(), ground());
@@ -46,6 +46,7 @@ fn one_province_changes_and_keeps_its_wish_inside_a_changed_state() {
         map: Map {
             terrain_database: at(database as *const c_void as usize),
             state_impassable: at(database as *const c_void as usize),
+            refresh_inlined: false,
             refresh_province: at(nothing as *const c_void as usize),
             map_drawer: leak([1]),
             ..world.build.map
@@ -61,7 +62,7 @@ fn one_province_changes_and_keeps_its_wish_inside_a_changed_state() {
     unsafe { map::install(0, &build).unwrap() };
     unsafe { province_terrain::install_at(0, &places).unwrap() };
     let now = || {
-        let read = |ground: usize| memory::read::<usize>(ground + 0xa8).unwrap();
+        let read = |ground: usize| memory::read::<usize>(ground + BUILDS[0].map.map_terrain).unwrap();
         (read(first), read(second))
     };
 

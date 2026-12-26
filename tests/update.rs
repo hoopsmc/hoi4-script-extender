@@ -7,11 +7,9 @@ use std::path::Path;
 
 /// Same extender as the local build, with a different version in its banner.
 fn library(version: &str) -> Vec<u8> {
-    let exe = std::env::current_exe().unwrap();
-    let deps = exe.parent().unwrap();
-    let mut bytes = fs::read(deps.join("winmm.dll"))
-        .or_else(|_| fs::read(deps.parent().unwrap().join("winmm.dll")))
-        .unwrap();
+    let profile = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap()
+        .join(if cfg!(debug_assertions) { "debug" } else { "release" });
+    let mut bytes = fs::read(profile.join("winmm.dll")).unwrap();
     let mark = concat!(
         "HOI4 Script Extender ",
         env!("CARGO_PKG_VERSION"),

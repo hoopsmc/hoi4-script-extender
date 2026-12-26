@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 pub struct Places {
     /// add_combat(province, combat)
     pub add_combat: Code,
+    pub add_combat_end: Code,
     pub add_combat_length: usize,
     /// battle_end(combat, losing side, winning side)
     pub battle_end: Code,
@@ -28,20 +29,21 @@ pub struct Places {
 }
 
 pub const BUILDS: &[(&str, Places)] = &[(
-    "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
+    "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
     Places {
-        add_combat: code(0xef1e00, 0x7941_ea2c_b10e_f189),
-        add_combat_length: 14,
-        battle_end: code(0x1393550, 0x7dbf_ed54_3aba_e338),
+        add_combat: code(0x124ef10, 0xe281_ae1a_4543_4dc9),
+        add_combat_length: 18,
+        add_combat_end: code(0x124ef12, 0x3e27_47a6_d7d1_764e),
+        battle_end: code(0x23c980, 0x7dbf_ed54_3aba_e338),
         battle_end_length: 16,
-        land_tables: [0x2b511e8, 0x2b64ee0],
+        land_tables: [0x2b26a70, 0x2b221d0],
         combat_sides: 0x28,
         combat_province: 0x38,
         province_combats: 0x170,
         province_combat_count: 0x17c,
         side_units: 0x20,
         side_unit_count: 0x2c,
-        unit_owner: 0x1d8,
+        unit_owner: 0x19c,
     },
 )];
 
@@ -57,13 +59,14 @@ static BEGUN: Mutex<Option<HashMap<usize, Sides>>> = Mutex::new(None);
 
 pub fn check(base: usize, build: &Build) -> Result<(), String> {
     let places = moments::places(BUILDS, build.sha256)?;
-    moments::check(base, [&places.add_combat, &places.battle_end])
+    moments::check(base, [&places.add_combat, &places.add_combat_end, &places.battle_end])
 }
 
 /// # Safety
 /// The game at `base` must be this build, and must not run yet.
 pub unsafe fn install(base: usize, build: &Build) -> Result<(), String> {
     let places = moments::places(BUILDS, build.sha256)?;
+    check(base, build)?;
     *STATE.lock().map_err(|_| "internal lock")? = Some((base, places, *build));
     let hooks = [
         Hook {

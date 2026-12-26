@@ -83,28 +83,29 @@ pub struct World {
 impl World {
     /// A single-player campaign with these states, each with its flags and provinces.
     pub fn new(states: &[(&Flags, &[usize])]) -> Self {
+        let layout = BUILDS[0];
         let mut list = [0usize; 8];
         for (i, (flags, provinces)) in states.iter().enumerate() {
             let state = leak([0; 300]);
             let mut all = [0usize; 8];
             all[..provinces.len()].copy_from_slice(provinces);
-            put(state + 0x18, leak(all));
-            put(state + 0x24, provinces.len() as i32);
-            put(state + 0x540, flags.store);
+            put(state + layout.map.state_provinces, leak(all));
+            put(state + layout.map.state_province_count, provinces.len() as i32);
+            put(state + layout.map.state_flags, flags.store);
             list[i + 1] = state;
             for &province in *provinces {
-                put(province + 0xc0, state);
+                put(province + layout.province_state, state);
             }
         }
         let global = Flags::new();
         let game = leak([0; 200]);
-        put(game + 0x2c8, leak(list));
-        put(game + 0x2d4, states.len() as i32 + 1);
-        put(game + 0x258, global.store);
+        put(game + layout.map.states, leak(list));
+        put(game + layout.map.state_count, states.len() as i32 + 1);
+        put(game + layout.global_flags, global.store);
 
         let single = leak([0]);
-        let mut screens = [0; 18];
-        screens[17] = session as *const c_void as usize;
+        let mut screens = [0; BUILDS[0].session_slot + 1];
+        screens[BUILDS[0].session_slot] = session as *const c_void as usize;
         let screens = leak(screens);
         let screen = leak([screens, leak([0, 0, 0, 0, 0, 0, 0, 0, leak([single])])]);
         let slot = leak([hourly as *const c_void as usize]);
@@ -118,7 +119,10 @@ impl World {
             token_of_text: at(token_of as *const c_void as usize),
             text_of_token: at(text_of as *const c_void as usize),
             game_state: leak([game]),
-            ..BUILDS[0]
+            session_server: 0x40,
+            flag_stride: 0x30,
+            flag_value: 0x28,
+            ..layout
         };
         unsafe { hour::install(0, &build).unwrap() };
         Self { build, game, global, slot }
@@ -141,7 +145,7 @@ impl World {
 /// A game province with its number and its map province.
 pub fn province(id: i32, ground: usize) -> usize {
     let province = leak([0; 64]);
-    put(province + 0xa4, id);
-    put(province + 0xb8, ground);
+    put(province + BUILDS[0].map.province_id, id);
+    put(province + BUILDS[0].map.province_map, ground);
     province
 }
