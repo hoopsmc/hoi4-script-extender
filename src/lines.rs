@@ -20,8 +20,8 @@ pub struct Places {
 }
 
 pub const PLACES: &[Places] = &[Places {
-    sha256: "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
-    clamp: code(0x1c020df, 0x7382_2aa9_4248_82de),
+    sha256: "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
+    clamp: code(0x206666d, 0x89e0_1bfe_8c85_c80c),
     number: 1,
 }];
 

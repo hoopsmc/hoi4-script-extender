@@ -22,6 +22,7 @@ type ScopeNew = unsafe extern "system" fn(*mut u8, i32) -> usize;
 type ScopeDrop = unsafe extern "system" fn(*mut u8);
 type SetCountry = unsafe extern "system" fn(*mut u8, *const i32, bool) -> usize;
 type SetState = unsafe extern "system" fn(*mut u8, i32, bool) -> usize;
+type ResetScope = unsafe extern "system" fn(*mut u8);
 type Find = unsafe extern "system" fn(usize, *const GameText) -> usize;
 type Fire = unsafe extern "system" fn(usize, usize, *mut u8, bool) -> usize;
 
@@ -123,11 +124,15 @@ pub unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
 }
 
 unsafe fn send(base: usize, build: &Build, database: usize, list: usize, note: &Note) {
+    // The inline setter writes a single state ID inside the constructed scope.
+    if build.scope_state_offset.is_some_and(|offset| offset > 0xb0 - size_of::<i32>()) {
+        return;
+    }
     unsafe {
         let new = std::mem::transmute::<usize, ScopeNew>(base + build.scope_new.rva);
         let drop = std::mem::transmute::<usize, ScopeDrop>(base + build.scope_drop.rva);
         let country = std::mem::transmute::<usize, SetCountry>(base + build.scope_set_country.rva);
-        let state = std::mem::transmute::<usize, SetState>(base + build.scope_set_state.rva);
+        let state = base + build.scope_set_state.rva;
         let fire = std::mem::transmute::<usize, Fire>(base + build.on_action_fire.rva);
         // Any number is good here: it only starts the random choices inside the script.
         let seed = SEED.fetch_add(1, Ordering::SeqCst).wrapping_mul(0x9e37_79b1) & 0x7fff_ffff;
@@ -137,9 +142,20 @@ unsafe fn send(base: usize, build: &Build, database: usize, list: usize, note: &
         for (i, (&scope, who)) in scopes.iter().zip(&note.chain).enumerate() {
             new(scope, seed as i32);
             match who {
-                Who::Country(tag) => country(scope, tag, true),
-                Who::State(id) => state(scope, *id, true),
-            };
+                Who::Country(tag) => {
+                    country(scope, tag, true);
+                }
+                Who::State(id) => match build.scope_state_offset {
+                    Some(offset) => {
+                        // This build inlines the setter. Only the reset is a function.
+                        std::mem::transmute::<usize, ResetScope>(state)(scope);
+                        scope.add(offset).cast::<i32>().write_unaligned(*id);
+                    }
+                    None => {
+                        std::mem::transmute::<usize, SetState>(state)(scope, *id, true);
+                    }
+                },
+            }
             if i > 0 {
                 scopes[i - 1].add(build.scope_from).cast::<*mut u8>().write_unaligned(scope);
             }

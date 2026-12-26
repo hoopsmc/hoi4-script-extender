@@ -49,8 +49,8 @@ pub struct Places {
 }
 
 const PLACES: &[Places] = &[Places {
-    sha256: "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
-    append: code(0x14f14e0, 0xd968_1c1c_92bc_d474),
+    sha256: "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
+    append: code(0x1256640, 0xd968_1c1c_92bc_d474),
 }];
 
 /// The pairs that we joined. The entries live as long as the game's map.

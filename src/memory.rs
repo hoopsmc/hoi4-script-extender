@@ -253,12 +253,23 @@ pub fn trampoline(function: usize, length: usize) -> Option<usize> {
 /// Sends every call of `function` to `target`. False when a module of ours is there already.
 ///
 /// # Safety
-/// As [`write`]. `length` must be at least 14 and cover whole instructions.
+/// As [`write`]. Cover whole instructions. A 13-byte redirect is valid
+/// only at a Windows x64 function entry where R11 is volatile.
 pub unsafe fn redirect(function: usize, length: usize, target: usize) -> bool {
-    if length < 14 || target == 0 || region(function, length).is_none() {
+    if length < 13 || target == 0 || region(function, length).is_none() {
         return false;
     }
-    let mut code = jump(target).to_vec();
+    // The construction entry has exactly 13 bytes before a RIP-relative
+    // instruction. Leave it at its original address. The trampoline's jump
+    // back still preserves every register.
+    let mut code = if length == 13 {
+        let mut bytes = vec![0x49, 0xbb]; // mov r11, imm64
+        bytes.extend(target.to_le_bytes());
+        bytes.extend([0x41, 0xff, 0xe3]); // jmp r11
+        bytes
+    } else {
+        jump(target).to_vec()
+    };
     code.resize(length, 0x90);
     let mut original = vec![0u8; length];
     let Ok(mut redirected) = REDIRECTED.lock() else {

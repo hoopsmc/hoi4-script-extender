@@ -26,7 +26,9 @@ pub fn start() {
     if let Some(file) = open(folder.join("hse.log"))
         && LOG.set(file).is_ok()
     {
-        line(concat!("HOI4 Script Extender ", env!("CARGO_PKG_VERSION"), ", single player only"));
+        // The 0.1.0 installer looks for the full identifier in the DLL. Log just the name and version.
+        static ID: &str = concat!("HOI4 Script Extender ", env!("CARGO_PKG_VERSION"), ", single player only");
+        line(ID.split_once(',').unwrap().0);
         line(&format!("start: pid {}, build {}", std::process::id(), env!("HSE_BUILD")));
     }
 }

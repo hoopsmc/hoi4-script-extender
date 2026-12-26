@@ -168,7 +168,7 @@ Each picture is a recording of the running game. The line below the text is the 
     <td>
       <img src="docs/images/x-rules.webp" width="312" align="left" alt="Script that locks the game speed, hides the date and leaves every battle">
       <b>Set the rules</b><br>
-      Lock the game speed, pause once, hide the date, order a retreat or hide messages.<br><br><i><a href="docs/ABILITIES.md#rules-and-screen">What was seen in the game</a>.</i>
+      Lock the game speed, pause once, hide the date or hide messages.<br><br><i><a href="docs/ABILITIES.md#rules-and-screen">What was seen in the game</a>.</i>
     </td>
   </tr>
   <tr>
@@ -181,9 +181,9 @@ Each picture is a recording of the running game. The line below the text is the 
 </table>
 
 > [!IMPORTANT]
-> **Open beta 1.20.3.** Version 0.1.0 runs on Windows x64 with the Hearts of Iron IV **1.20.3.0.ffbb (02c5)** Steam open beta. Other builds leave the extensions off. Back up your saves first.
+> **Open beta 1.20.3.** Version 0.1.1 runs on Windows x64 with the Hearts of Iron IV **1.20.3.0.bb4c (9926)** Steam open beta. Other builds leave the extensions off. Back up your saves first.
 
-Multiplayer: every player needs the same version of the extender and the same mods. This is new and not tested yet. In 0.1.0 the effects pause in shared games.
+In a shared game every player needs the same version of the extender and the same mods. This is new and not tested yet, and in 0.1.1 the effects pause in shared games. Changes to files as the game reads them may affect the checksum.
 
 ## A mod in ten lines
 

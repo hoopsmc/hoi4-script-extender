@@ -1,6 +1,6 @@
 [package]
 name = "hoi4-script-extender-setup"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "One file, one double click: puts the HOI4 Script Extender into the game folder"

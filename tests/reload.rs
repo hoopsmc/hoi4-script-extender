@@ -99,6 +99,7 @@ fn two_loads_in_place_restore_access_borders_and_paint_before_the_next_hour() {
     let paint_page = entry(paint as *const () as usize);
     let checked = at(paint as *const () as usize);
     build.map.map_drawer = leak([0]);
+    build.map.refresh_inlined = false;
     build.map.refresh_province = checked;
     build.map.state_impassable = checked;
     build.map.terrain_database = checked;

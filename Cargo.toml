@@ -1,6 +1,6 @@
 [package]
 name = "hoi4-script-extender"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "Optional script extender for Hearts of Iron IV on Windows"
@@ -50,3 +50,6 @@ panic = "abort"
 lto = true
 codegen-units = 1
 strip = true
+
+# Like setup, keep this package independent when built inside another checkout.
+[workspace]

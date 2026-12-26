@@ -127,7 +127,7 @@ unsafe extern "system" fn detour(a: usize, b: usize, c: usize, d: usize) -> usiz
     let now = unsafe { session(base, &build) };
     let single = single_player(now, base, &build);
     if !single && !REFUSED.swap(true, Ordering::SeqCst) {
-        log::line("Single player not detected. Hourly gameplay features are off. File changes made at load time remain in effect.");
+        log::line("Hourly gameplay features are off. File changes made at load time remain in effect.");
     }
     for after in after {
         unsafe { after(base, &build, single) };
@@ -268,8 +268,8 @@ fn reconcile(base: usize, build: &Build) {
         crate::ground::after_load(base, build, now);
     }
     log::line(match entry {
-        Entry::Saved(_) => "load: single-player map restored",
-        Entry::New => "campaign: single-player map restored",
+        Entry::Saved(_) => "load: map restored",
+        Entry::New => "campaign: map restored",
     });
 }
 
@@ -325,7 +325,7 @@ unsafe extern "system" fn load_game(controller: usize, save: usize, tag: usize) 
         }
         reconcile(base, &build);
         if HOOK.lock().ok().is_some_and(|s| s.as_ref().is_some_and(|h| h.pending.is_some())) {
-            log::line("load: waiting for a single-player map");
+            log::line("load: waiting for a local campaign map");
         }
     }
     LOADING.store(false, Ordering::SeqCst);

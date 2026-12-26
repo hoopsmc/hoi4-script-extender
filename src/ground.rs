@@ -219,9 +219,9 @@ pub struct Places {
 }
 
 pub const PLACES: &[Places] = &[Places {
-    sha256: "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
-    paint: code(0x1a824b0, 0xdc9e_ccb9_22ea_7a7b),
-    layout: code(0x1a824d6, 0xb665_8b65_557d_fe9d),
+    sha256: "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
+    paint: code(0x84f710, 0xa4e5_becd_f175_6227),
+    layout: code(0x84f73d, 0x3ec6_8cda_397a_395b),
 }];
 
 #[derive(Default)]

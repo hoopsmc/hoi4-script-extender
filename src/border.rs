@@ -28,8 +28,6 @@ const ENTRY: usize = 0x30;
 const NEIGHBOUR: usize = 8;
 const KIND: usize = 0x10;
 
-type Two = unsafe extern "system" fn(usize, usize) -> usize;
-
 #[derive(Clone, Copy)]
 pub struct Places {
     pub sha256: &'static str,
@@ -40,9 +38,9 @@ pub struct Places {
 }
 
 const PLACES: &[Places] = &[Places {
-    sha256: "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
-    find: code(0x14f3110, 0x86a4_b6ef_623f_93a1),
-    attack: code(0x1ae5559, 0x9b59_b29b_8a84_5d12),
+    sha256: "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
+    find: code(0x12582a0, 0x86a4_b6ef_623f_93a1),
+    attack: code(0x19e0c5b, 0x5283_2d85_00f8_bb80),
 }];
 
 /// What the map said before the first change, for each pair and each of its two directions.
@@ -191,12 +189,8 @@ pub(crate) unsafe fn after_hour(base: usize, build: &Build, single_player: bool)
         for ((_, _, mark), kind) in sides.into_iter().zip(target) {
             unsafe { (mark as *mut u8).write(kind) };
         }
-        let drawer = read::<usize>(base + build.map.map_drawer).unwrap_or(0);
-        let refresh =
-            unsafe { std::mem::transmute::<usize, Two>(base + build.map.refresh_province.rva) };
-        for (province, _, _) in sides.into_iter().filter(|_| drawer != 0) {
-            unsafe { refresh(drawer, province) };
-        }
+        let provinces = sides.map(|(province, _, _)| province);
+        unsafe { crate::map::refresh_provinces(base, &build.map, &provinces) };
         let word = if target.contains(&IMPASSABLE) { "closed" } else { "open" };
         log::line(&format!("border: {a} and {b} are {word}"));
     }

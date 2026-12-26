@@ -23,8 +23,10 @@ type New = unsafe extern "system" fn(usize) -> usize;
 type Post = unsafe extern "system" fn(usize, usize, bool) -> usize;
 type Source = unsafe extern "system" fn(usize, usize, i32, i32, *const [usize; 2]) -> usize;
 type Target = unsafe extern "system" fn(usize, usize, i32, i32) -> usize;
-/// "may this be?" of the game, for an order and a province.
-type May = unsafe extern "system" fn(*const u8, usize) -> u8;
+/// The source check takes the province and its army directly. Only the
+/// destination check takes an order as its first argument.
+type MayStart = unsafe extern "system" fn(usize, usize) -> u8;
+type MayLand = unsafe extern "system" fn(*const u8, usize) -> u8;
 type One = unsafe extern "system" fn(usize) -> usize;
 
 pub struct Places {
@@ -43,7 +45,8 @@ pub struct Places {
     /// What the click asks a division before it takes it.
     pub in_transport: Code,
     pub busy_with: Code,
-    pub cannot_move: Code,
+    /// Proof for the inline movement check, never a callable function.
+    pub movement_check: Code,
     /// Function table of a land division.
     pub army_table: usize,
     /// The application object, and the position in its table of "who takes orders".
@@ -70,24 +73,24 @@ pub struct Places {
 }
 
 pub const BUILDS: &[(&str, Places)] = &[(
-    "63fe9050f21c9a7f2f1c32a75aa456fbe191899883e8d98e2e13180740417c29",
+    "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1",
     Places {
-        new: code(0x26c2814, 0x1aa2_8048_3c74_ccd6),
-        post: code(0x22da330, 0xd0b9_36ce_c8ef_c21e),
-        source: code(0x18df7b0, 0xe881_12dd_6069_ee82),
+        new: code(0x2860a6c, 0x1aa2_0848_3c74_00ee),
+        post: code(0x22e3a20, 0xa771_4f34_0825_8f58),
+        source: code(0x9dd9b0, 0xb4b9_d8f9_399a_1410),
         source_size: 0x50,
-        target: code(0x18df990, 0xf1c2_8397_0fb1_947d),
+        target: code(0x9de490, 0xa4b3_1048_8da6_1e15),
         target_size: 0x38,
-        may_start: code(0x10c61c0, 0xfe6c_3099_3e3d_1613),
-        may_land: code(0x10c5720, 0xf54e_b6c2_31f9_633a),
-        in_transport: code(0xc4bc30, 0x723e_c2a1_b690_6580),
-        busy_with: code(0xc4c220, 0x60d3_efd8_0297_1575),
-        cannot_move: code(0xcecaf0, 0x3ce4_07d4_d3ec_437e),
-        army_table: 0x2afefd8,
-        app: 0x356e318,
+        may_start: code(0x99f7f0, 0xfe6c_3099_3e3d_1613),
+        may_land: code(0x99f8f0, 0x2f07_690a_c6de_c77c),
+        in_transport: code(0x9e7590, 0x7519_bb13_bb75_eeae),
+        busy_with: code(0x9e7620, 0xb4b9_d7f9_399a_125d),
+        movement_check: code(0x21ff48b, 0x3262_e573_d2fb_6938),
+        army_table: 0x2b21890,
+        app: 0x36f4660,
         poster_slot: 17,
-        country_list: 0x310,
-        country_count: 0x31c,
+        country_list: 0x2d0,
+        country_count: 0x2dc,
         country_tag: 8,
         country_flags: 0x230,
         province_units: 0x110,
@@ -97,13 +100,13 @@ pub const BUILDS: &[(&str, Places)] = &[(
         unit_army: 0xc0,
         unit_template: 0x138,
         template_drops: 0x5cd,
-        unit_owner: 0x1d8,
+        unit_owner: 0x19c,
         army_tag: 0x3c,
         army_orders: 0x98,
         army_order_count: 0xa4,
-        order_source: 0xb8,
-        order_target_count: 0x7c,
-        order_number: 0x244,
+        order_source: 0x90,
+        order_target_count: 0x54,
+        order_number: 0x21c,
     },
 )];
 
@@ -134,7 +137,7 @@ fn codes(places: &Places) -> [&Code; 9] {
         &places.may_land,
         &places.in_transport,
         &places.busy_with,
-        &places.cannot_move,
+        &places.movement_check,
     ]
 }
 
@@ -226,7 +229,11 @@ unsafe fn can_drop(base: usize, places: &Places, unit: usize, country: i32) -> O
         }
         if kind == 0 {
             let whole = method(unit, 8)?(unit);
-            if whole == 0 || call(base, &places.cannot_move, whole) & 0xff != 0 {
+            if whole == 0 {
+                return None;
+            }
+            let parent = read::<usize>(whole.checked_add(0xc0)?)?;
+            if parent != 0 && read::<usize>(parent.checked_add(0x1b0)?)? != 0 {
                 return None;
             }
         }
@@ -243,7 +250,7 @@ unsafe fn can_drop(base: usize, places: &Places, unit: usize, country: i32) -> O
     Some(army)
 }
 
-/// An object with only what the two questions read of an order.
+/// The fields the destination check reads from an order.
 fn asking(places: &Places, army: usize, source: i32) -> Box<[usize; 64]> {
     let mut order = Box::new([0usize; 64]);
     order[0x38 / 8] = army;
@@ -251,9 +258,9 @@ fn asking(places: &Places, army: usize, source: i32) -> Box<[usize; 64]> {
     order
 }
 
-unsafe fn may(base: usize, question: &Code, order: &[usize; 64], province: usize) -> bool {
+unsafe fn may_land(base: usize, places: &Places, order: &[usize; 64], province: usize) -> bool {
     unsafe {
-        let question = std::mem::transmute::<usize, May>(base + question.rva);
+        let question = std::mem::transmute::<usize, MayLand>(base + places.may_land.rva);
         question(order.as_ptr().cast(), province) != 0
     }
 }
@@ -285,8 +292,10 @@ unsafe fn force(
                 Some(force) if force.army == army => force.divisions.push(unit),
                 Some(_) => {}
                 None => {
-                    let order = asking(places, army, number);
-                    if unsafe { may(base, &places.may_start, &order, province) } {
+                    let may_start = unsafe {
+                        std::mem::transmute::<usize, MayStart>(base + places.may_start.rva)
+                    };
+                    if unsafe { may_start(province, army) } != 0 {
                         let source = (province, number);
                         found = Some(Force { army, source, divisions: vec![unit] });
                     }
@@ -339,7 +348,7 @@ unsafe fn begin(
     let force = unsafe { force(base, places, all, country) }
         .ok_or("no division that can drop stands on a usable air base in an army")?;
     let order = asking(places, force.army, force.source.1);
-    if !unsafe { may(base, &places.may_land, &order, target.0) } {
+    if !unsafe { may_land(base, places, &order, target.0) } {
         return Err("the game allows no landing there from that air base");
     }
     let poster = unsafe { poster(base, places) }.ok_or("the game takes no orders now")?;
