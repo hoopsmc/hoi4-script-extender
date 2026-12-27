@@ -29,6 +29,18 @@ use windows_sys::Win32::System::Threading::GetCurrentProcessId;
 /// Says that the extender itself works. Every module has a trigger of its own.
 pub const PRESENT: &str = "hse_present";
 
+static PICTURES_ONLY: AtomicBool = AtomicBool::new(false);
+
+/// From now on the game reads no changed file that it counts in its checksum. For a shared game,
+/// called before anything is installed. It cannot be taken back in this run.
+pub fn only_pictures() {
+    PICTURES_ONLY.store(true, Ordering::SeqCst);
+}
+
+pub fn pictures_only() -> bool {
+    PICTURES_ONLY.load(Ordering::SeqCst)
+}
+
 pub type CreateFileW =
     unsafe extern "system" fn(*const u16, u32, u32, *const SECURITY_ATTRIBUTES, u32, u32, HANDLE) -> HANDLE;
 
@@ -281,8 +293,30 @@ unsafe extern "system" fn detour(
 unsafe fn serve(original: CreateFileW, file: HANDLE, name: *const u16) -> HANDLE {
     let length = (0..32768).take_while(|&i| unsafe { *name.add(i) } != 0).count();
     let path = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(name, length) });
+    if pictures_only() {
+        return unsafe { patched(original, file, &path) };
+    }
     let yes = YES.get().map(Vec::as_slice).unwrap_or_default();
     let trigger = trigger_of(yes, &path).or_else(|| crate::native::trigger_of(&path));
+    #[cfg(feature = "general")]
+    let trigger = trigger.filter(|name| *name != crate::land::TRIGGER || crate::land::enabled());
+    #[cfg(feature = "general")]
+    let trigger = trigger.filter(|name| *name != crate::water::TRIGGER || crate::water::enabled());
+    // The trigger files are opened after the shared shader file. If a
+    // replacement was rejected by then, a mod keeps its ordinary script fallback.
+    #[cfg(feature = "general")]
+    let trigger = trigger.filter(|name| match *name {
+        "hse_feature_ground_spread" | "hse_feature_ground_weather" => crate::ground::light_offered(),
+        "hse_feature_ground_snowline" => crate::ground::snow_offered(),
+        "hse_feature_cursor_light" => crate::ground::cursor_offered(),
+        _ => true,
+    });
+    #[cfg(feature = "camera")]
+    let trigger = trigger.filter(|name| *name != crate::camera::TRIGGER || crate::camera::enabled());
+    #[cfg(feature = "scene")]
+    let trigger = trigger.filter(|name| *name != crate::camera::scene::TRIGGER || crate::camera::scene::enabled());
+    #[cfg(feature = "campaign-memory")]
+    let trigger = trigger.filter(|name| *name != crate::campaign_memory::TRIGGER || crate::campaign_memory::enabled());
     let Some(trigger) = trigger
         .map(str::to_owned)
         .or_else(|| insertions::trigger_of(&path))

@@ -15,4 +15,35 @@ hse_demo_category = {
 			clr_country_flag = hse_demo_told
 		}
 	}
+	hse_demo_nile_blood = {
+		icon = generic_operation
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = hse_demo_needs_extender
+				hse_feature_water = yes
+			}
+		}
+		visible = { always = yes }
+		cost = 0
+		ai_will_do = { factor = 0 }
+		complete_effect = {
+			set_global_flag = { flag = hse_water_spread_nile value = 12 }
+			set_global_flag = { flag = hse_water_blood_nile value = 100 }
+		}
+	}
+	hse_demo_nile_clean = {
+		icon = generic_operation
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = hse_demo_needs_extender
+				hse_feature_water = yes
+			}
+		}
+		visible = { always = yes }
+		cost = 0
+		ai_will_do = { factor = 0 }
+		complete_effect = {
+			clr_global_flag = hse_water_blood_nile
+		}
+	}
 }

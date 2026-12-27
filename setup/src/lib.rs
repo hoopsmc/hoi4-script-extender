@@ -511,3 +511,63 @@ pub fn remove_mods(user: &Path, files: &[(&str, &[u8])]) -> Result<(), Problem> 
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod previous_release {
+    use super::*;
+
+    fn old_dll(patch: u32) -> Vec<u8> {
+        // Release checks supply the original ZIP's DLL. Ordinary source
+        // builds only need the current image with the old .rdata record.
+        let key = match patch {
+            0 => "HSE_TEST_LEGACY_DLL",
+            1 => "HSE_TEST_011_DLL",
+            _ => unreachable!(),
+        };
+        let old = if let Some(path) = std::env::var_os(key) {
+            fs::read(path).unwrap()
+        } else {
+            let mut image = EXTENDER.to_vec();
+            let new = installation::IDENTITY.as_bytes();
+            let at = image.windows(new.len()).position(|s| s == new).unwrap();
+            let prefix = format!("HOI4 Script Extender 0.1.{patch}");
+            let record = [prefix.as_bytes(), installation::LEGACY_SUFFIX].concat();
+            let region = &mut image[at..at + new.len()];
+            region.fill(0);
+            region[..record.len()].copy_from_slice(&record);
+            image
+        };
+        assert_eq!(version(&old), Some(vec![0, 1, patch]));
+        old
+    }
+
+    #[test]
+    fn upgrades_both_previous_releases_to_the_neutral_build() {
+        let game = std::env::temp_dir().join(format!("hse-upgrade-{}", std::process::id()));
+        fs::create_dir(&game).unwrap();
+        let file = game.join(FILE);
+        let banner = installation::IDENTITY;
+        assert!(banner.ends_with(", Windows x64 module"));
+        assert!(EXTENDER.windows(banner.len()).any(|s| s == banner.as_bytes()));
+        for patch in [0, 1] {
+            fs::write(&file, old_dll(patch)).unwrap();
+            assert_eq!(install(&game, EXTENDER), Ok(Done::Updated));
+            assert_eq!(fs::read(&file).unwrap().as_slice(), EXTENDER);
+            fs::remove_file(&file).unwrap();
+        }
+        fs::remove_dir(game).unwrap();
+    }
+
+    #[test]
+    fn removes_either_previous_release_without_upgrading() {
+        let game = std::env::temp_dir().join(format!("hse-remove-old-{}", std::process::id()));
+        fs::create_dir(&game).unwrap();
+        let file = game.join(FILE);
+        for patch in [0, 1] {
+            fs::write(&file, old_dll(patch)).unwrap();
+            assert_eq!(remove(&game), Ok(true));
+            assert!(!file.exists());
+        }
+        fs::remove_dir(game).unwrap();
+    }
+}

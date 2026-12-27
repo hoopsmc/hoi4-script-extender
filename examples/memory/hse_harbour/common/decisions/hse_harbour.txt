@@ -1,0 +1,82 @@
+hse_harbour = {
+    hse_harbour_ask = {
+        icon = generic_naval
+        cost = 0
+        visible = { NOT = { has_country_flag = hse_harbour_read } }
+        available = { NOT = { has_country_flag = hse_harbour_pending } }
+        complete_effect = { hse_harbour_read = yes }
+        ai_will_do = { factor = 0 }
+    }
+    hse_harbour_empty = {
+        icon = generic_naval
+        cost = 0
+        visible = { has_country_flag = hse_harbour_empty }
+        available = { always = no }
+        complete_effect = { }
+        ai_will_do = { factor = 0 }
+    }
+    hse_harbour_open = {
+        icon = generic_naval
+        cost = 0
+        visible = { has_country_flag = hse_harbour_admitted }
+        available = { always = no }
+        complete_effect = { }
+        ai_will_do = { factor = 0 }
+    }
+    hse_harbour_shut = {
+        icon = generic_naval
+        cost = 0
+        visible = { has_country_flag = hse_harbour_refused }
+        available = { always = no }
+        complete_effect = { }
+        ai_will_do = { factor = 0 }
+    }
+    hse_harbour_admit = {
+        icon = generic_naval
+        cost = 0
+        visible = { has_country_flag = hse_harbour_read NOT = { has_country_flag = hse_harbour_written } }
+        available = { NOT = { has_country_flag = hse_harbour_pending } }
+        complete_effect = { hse_harbour_admit = yes }
+        ai_will_do = { factor = 0 }
+    }
+    hse_harbour_refuse = {
+        icon = generic_naval
+        cost = 0
+        visible = { has_country_flag = hse_harbour_read NOT = { has_country_flag = hse_harbour_written } }
+        available = { NOT = { has_country_flag = hse_harbour_pending } }
+        complete_effect = { hse_harbour_refuse = yes }
+        ai_will_do = { factor = 0 }
+    }
+    hse_harbour_written = {
+        icon = generic_naval
+        cost = 0
+        visible = { has_country_flag = hse_harbour_written }
+        available = { always = no }
+        complete_effect = { }
+        ai_will_do = { factor = 0 }
+    }
+    hse_harbour_forget = {
+        icon = generic_naval
+        cost = 0
+        visible = { has_country_flag = hse_harbour_read }
+        available = { NOT = { has_country_flag = hse_harbour_pending } }
+        complete_effect = { hse_harbour_erase = yes }
+        ai_will_do = { factor = 0 }
+    }
+    hse_harbour_erased = {
+        icon = generic_naval
+        cost = 0
+        visible = { has_country_flag = hse_harbour_erased }
+        available = { always = no }
+        complete_effect = { }
+        ai_will_do = { factor = 0 }
+    }
+    hse_harbour_failed = {
+        icon = generic_naval
+        cost = 0
+        visible = { has_country_flag = hse_harbour_failed }
+        available = { always = no }
+        complete_effect = { }
+        ai_will_do = { factor = 0 }
+    }
+}

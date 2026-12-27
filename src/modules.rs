@@ -8,8 +8,8 @@ use crate::{insertions, native};
 #[cfg(feature = "general")]
 use crate::{
     battle_orders, battles, border, captures, construction, decisions, divisions, drop, focus,
-    focus_start, ground, lines, map, messages, naval, province_terrain, technology,
-    time, trade, tunnel, war_goals,
+    focus_start, ground, land, lines, map, messages, naval, province_terrain, technology,
+    time, trade, tunnel, war_goals, water,
 };
 
 pub struct Module {
@@ -50,6 +50,20 @@ pub const MODULES: &[Module] = &[
         trigger: "hse_feature_ground",
         install: ground::install,
         uninstall: ground::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "water",
+        trigger: water::TRIGGER,
+        install: water::install,
+        uninstall: water::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "land",
+        trigger: land::TRIGGER,
+        install: land::install,
+        uninstall: land::uninstall,
     },
     #[cfg(feature = "general")]
     Module {
@@ -123,6 +137,34 @@ pub const MODULES: &[Module] = &[
     },
     #[cfg(feature = "general")]
     Module {
+        name: "speed_lock",
+        trigger: "hse_feature_speed_lock",
+        install: time::speed_lock::install,
+        uninstall: time::speed_lock::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "no_pause",
+        trigger: "hse_feature_no_pause",
+        install: time::no_pause::install,
+        uninstall: time::no_pause::uninstall,
+    },
+    #[cfg(feature = "camera")]
+    Module {
+        name: "camera",
+        trigger: crate::camera::TRIGGER,
+        install: crate::camera::install,
+        uninstall: crate::camera::uninstall,
+    },
+    #[cfg(feature = "campaign-memory")]
+    Module {
+        name: "campaign_memory",
+        trigger: crate::campaign_memory::TRIGGER,
+        install: crate::campaign_memory::install,
+        uninstall: crate::campaign_memory::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
         name: "battle_orders",
         trigger: "hse_feature_battle_orders",
         install: battle_orders::install,
@@ -184,6 +226,10 @@ pub const MODULES: &[Module] = &[
     },
 ];
 
+/// The modules that only change what one player sees. In a launch for a shared game the others
+/// are not installed.
+pub const PICTURES: &[&str] = &["ground", "water", "time", "insertions"];
+
 /// Switches on what works. Returns each module with the reason when it stays off.
 ///
 /// # Safety
@@ -193,5 +239,9 @@ pub unsafe fn install(
     base: usize,
     build: &Build,
 ) -> Vec<(&'static Module, Result<(), String>)> {
-    modules.iter().map(|module| (module, unsafe { (module.install)(base, build) })).collect()
+    modules
+        .iter()
+        .filter(|module| !crate::stubs::pictures_only() || PICTURES.contains(&module.name))
+        .map(|module| (module, unsafe { (module.install)(base, build) }))
+        .collect()
 }

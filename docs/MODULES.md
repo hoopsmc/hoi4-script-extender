@@ -48,7 +48,7 @@ A module that needs a function of the game names its place in a table: `code(off
 
 - **Act only in the game's own time.** Work in the hourly call or in a call of the game, never in a thread of your own.
 - **Keep nothing that a save should know.** Read the wish from a flag each time. A loaded game then does the right thing by itself.
-- **Do nothing when `single_player` is false.** A change on one computer only would break a shared game.
+- **A rule does nothing when `single_player` is false.** A change on one computer only would break a shared game. A module that only changes the picture runs there too and is named in `modules::PICTURES`, which is all that a launch with `hse-shared.txt` installs. It must not write anything that the save holds, send an on_action or change a file in `common`, `events`, `history` or `map`. See [Multiplayer](MULTIPLAYER.md).
 - **Do nothing without the flag.** A player whose mods do not use your ability must not notice it.
 
 ## From a native part to a module

@@ -5,19 +5,15 @@ use std::fs;
 use std::io::Cursor;
 use std::path::Path;
 
+mod artifacts;
+
 /// Same extender as the local build, with a different version in its banner.
 fn library(version: &str) -> Vec<u8> {
-    let profile = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap()
-        .join(if cfg!(debug_assertions) { "debug" } else { "release" });
-    let mut bytes = fs::read(profile.join("winmm.dll")).unwrap();
-    let mark = concat!(
-        "HOI4 Script Extender ",
-        env!("CARGO_PKG_VERSION"),
-        ", single player only"
-    );
+    let mut bytes = fs::read(artifacts::output("winmm.dll")).unwrap();
+    let mark = concat!("HOI4 Script Extender ", env!("CARGO_PKG_VERSION"), ", ");
     let at = bytes.windows(mark.len()).position(|s| s == mark.as_bytes()).unwrap();
-    let next = format!("HOI4 Script Extender {version}, single player only");
-    assert!(next.len() <= mark.len());
+    let next = format!("HOI4 Script Extender {version}, ");
+    assert_eq!(next.len(), mark.len());
     bytes[at..at + next.len()].copy_from_slice(next.as_bytes());
     bytes
 }

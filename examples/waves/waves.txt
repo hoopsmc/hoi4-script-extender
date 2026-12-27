@@ -1,0 +1,3 @@
+waves 1
+wave bells gold 70 hours 2 65 64 66
+wave beacon green 60 ms 750 65 64 66

@@ -216,6 +216,17 @@ fn jump(target: usize) -> [u8; 14] {
 /// Calling the result runs the original function. The bytes must be whole instructions that do not
 /// depend on their own address.
 pub fn trampoline(function: usize, length: usize) -> Option<usize> {
+    trampoline_inner(function, length, None)
+}
+
+/// The map-name entry loads the current settings pointer relative to the
+/// instruction. The slot is stable, but the settings object can change.
+#[cfg(feature = "scene")]
+pub(crate) fn map_names_fallback(function: usize, settings_slot: usize) -> Option<usize> {
+    trampoline_inner(function, 16, Some(settings_slot))
+}
+
+fn trampoline_inner(function: usize, length: usize, names_slot: Option<usize>) -> Option<usize> {
     let end = function.checked_add(length)?;
     region(function, length)?;
     let redirected = REDIRECTED.lock().ok()?;
@@ -227,6 +238,18 @@ pub fn trampoline(function: usize, length: usize) -> Option<usize> {
         return None;
     }
     drop(redirected);
+    if let Some(slot) = names_slot {
+        // Only the checked scene entry has this RIP-relative QWORD load at
+        // offset six. Encode the equivalent absolute load into RAX so that
+        // moving the prefix does not change its source or clobber arguments.
+        let disp = i32::from_le_bytes(code.get(9..13)?.try_into().ok()?);
+        if code.get(6..9)? != [0x48, 0x8b, 0x05]
+            || function.checked_add(13)?.checked_add_signed(disp as isize)? != slot
+        {
+            return None;
+        }
+        code.splice(6..13, [0x48, 0xa1].into_iter().chain(slot.to_le_bytes()));
+    }
     code.extend(jump(end));
     unsafe {
         let page = VirtualAlloc(

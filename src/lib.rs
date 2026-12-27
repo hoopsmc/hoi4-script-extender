@@ -9,6 +9,10 @@ pub mod battles;
 pub mod border;
 #[cfg_attr(not(feature = "general"), path = "known_builds.rs")]
 pub mod build_table;
+#[cfg(feature = "camera")]
+pub mod camera;
+#[cfg(feature = "campaign-memory")]
+pub mod campaign_memory;
 #[cfg(feature = "general")]
 pub mod captures;
 #[cfg(feature = "general")]
@@ -35,6 +39,8 @@ mod hash;
 pub mod hour;
 pub mod image;
 pub mod insertions;
+#[cfg(feature = "general")]
+pub mod land;
 #[cfg(feature = "general")]
 pub mod lines;
 pub mod log;
@@ -65,6 +71,8 @@ pub mod update;
 #[cfg(feature = "general")]
 pub mod war_goals;
 #[cfg(feature = "general")]
+pub mod water;
+#[cfg(feature = "general")]
 pub mod world;
 
 /// The terms travel inside the file, wherever it is copied.
@@ -80,9 +88,33 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 mod installation;
 pub use installation::{OLD, tidy};
 
+/// Before the game reads the playset it cannot yet tell us which type of
+/// session the player will join. A marker opts out for the whole process.
+fn disabled(program: &Path) -> bool {
+    marker(program, "hse-disabled.txt")
+}
+
+/// A visual launch leaves mod triggers alone for the lifetime of the process.
+fn shared(program: &Path) -> bool {
+    marker(program, "hse-shared.txt")
+}
+
+/// Is there a file of this name beside the game? When that cannot be said, the careful answer is yes.
+fn marker(program: &Path, name: &str) -> bool {
+    let Some(game) = program.parent() else { return true };
+    match std::fs::symlink_metadata(game.join(name)) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+        _ => true,
+    }
+}
+
 /// Recognises the game and switches everything on, or leaves the game exactly as it is.
 unsafe fn start(program: &Path) {
     log::start();
+    if disabled(program) {
+        log::line("OFF: hse-disabled.txt is present or could not be checked. No modules or updates.");
+        return;
+    }
     let Ok(bytes) = std::fs::read(program) else {
         log::line("OFF: hoi4.exe could not be read. The game runs without the extender.");
         return;
@@ -95,11 +127,17 @@ unsafe fn start(program: &Path) {
         ));
         return;
     };
-    if let Some(game) = program.parent() {
-        tidy(game);
+    if shared(program) {
+        stubs::only_pictures();
+        log::line("SHARED: hse-shared.txt selected. Pictures only. Trigger files unchanged. \
+                   Multiplayer compatibility has not been verified.");
+    } else {
+        if let Some(game) = program.parent() {
+            tidy(game);
+        }
+        #[cfg(feature = "general")]
+        update::start(program);
     }
-    #[cfg(feature = "general")]
-    update::start(program);
     let base = unsafe { GetModuleHandleW(std::ptr::null()) } as usize;
     match unsafe { switch_on(base, build) } {
         Ok(()) => log::line(&format!("ON: game version {}", build.name)),
@@ -168,9 +206,32 @@ pub unsafe fn switch_on(base: usize, build: &build_table::Build) -> Result<(), S
             Err(reason) => log::line(&format!("{} stays off: {reason}", module.name)),
         }
     }
+    if yes.contains(&"hse_feature_map") {
+        yes.push("hse_feature_terrain_filter");
+    }
+    #[cfg(feature = "scene")]
+    if yes.contains(&camera::TRIGGER) {
+        yes.push(camera::scene::TRIGGER);
+    }
+    // Older builds can draw red and blue but cannot answer the new stubs.
+    if yes.contains(&"hse_feature_ground") {
+        yes.extend([
+            "hse_feature_ground_gold", "hse_feature_ground_glow",
+            "hse_feature_ground_pulse", "hse_feature_ground_wave",
+            "hse_feature_ground_spread", "hse_feature_ground_snowline",
+            "hse_feature_ground_weather",
+        ]);
+        #[cfg(feature = "scene")]
+        yes.push("hse_feature_cursor_light");
+    }
+    if stubs::pictures_only() {
+        yes.clear();
+    }
     // After the modules, so that what they noted in an hour is sent in the same hour.
     #[cfg(feature = "general")]
-    hour::subscribe(events::after_hour);
+    if !stubs::pictures_only() {
+        hour::subscribe(events::after_hour);
+    }
     // Last, so that a mod reads "yes" only for what works.
     if !unsafe { stubs::install(slot, yes) } {
         for (module, _) in results.iter().rev().filter(|(_, result)| result.is_ok()) {
@@ -197,4 +258,24 @@ unsafe extern "system" fn DllMain(module: *mut c_void, reason: u32, _: *mut c_vo
         unsafe { start(&program) };
     }
     1
+}
+
+#[cfg(test)]
+#[test]
+fn local_opt_out_is_checked_beside_the_game_before_activation() {
+    let root = std::env::temp_dir().join(format!("hse-opt-out-{}",std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let game = root.join("hoi4.exe");
+    let marker = root.join("hse-disabled.txt");
+    assert!(!disabled(&game));
+    std::fs::File::create_new(&marker).unwrap();
+    assert!(disabled(&game));
+    std::fs::remove_file(marker).unwrap();
+    assert!(!disabled(&game));
+    assert!(!shared(&game));
+    let marker = root.join("hse-shared.txt");
+    std::fs::File::create_new(&marker).unwrap();
+    assert!(shared(&game) && !disabled(&game));
+    std::fs::remove_file(marker).unwrap();
+    std::fs::remove_dir(root).unwrap();
 }

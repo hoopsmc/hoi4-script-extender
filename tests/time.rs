@@ -23,9 +23,31 @@ unsafe extern "system" fn set_speed(game: usize, speed: i32) {
 }
 unsafe extern "system" fn toggle(screen: usize, mode: i32) {
     called(format!("toggle {mode}"));
-    unsafe { put(screen + time::PLACES[0].paused, 1u8) };
+    let address = screen + time::PLACES[0].paused;
+    unsafe { put(address, u8::from(memory::read::<u8>(address) == Some(0))) };
 }
 unsafe extern "system" fn is_paused() {}
+
+type Toggle = unsafe extern "system" fn(usize, i32);
+
+// Two ordinary calls to the same table entry. The first call represents
+// the pause key. Returning after the call rather than tail-calling makes
+// this stand-in independent of compiler optimisation.
+#[unsafe(naked)]
+unsafe extern "system" fn press_key(_: usize, _: i32, _: Toggle) {
+    core::arch::naked_asm!("sub rsp, 40", "call r8", "add rsp, 40", "ret");
+}
+unsafe extern "system" fn speed_command(command: usize) {
+    called(format!("command {command}"));
+}
+fn timed(flags: &[(&str, i16)], days: i16) -> usize {
+    let address = store(flags);
+    let entries = memory::read::<usize>(address + 8).unwrap();
+    for i in 0..flags.len() {
+        unsafe { put(entries + i * 0x30 + 0x2a, days) };
+    }
+    address
+}
 unsafe extern "system" fn refresh(bar: usize, _: usize, _: usize, _: usize) -> usize {
     called("date".into());
     bar
@@ -143,7 +165,7 @@ fn flags_set_the_speed_pause_once_and_change_the_date() {
     through(slot, 0);
     unsafe { put(server, 0usize) };
     through(date_slot, bar + places.date_owner_back);
-    assert_eq!(calls(), ["date"]);
+    assert_eq!(calls(), ["date", "text \"\""], "the date is a picture and stays in a shared game");
     unsafe { put(server, server_table) };
     unsafe { put(getter, 1usize) };
     assert!(!hour::is_single_player());
@@ -174,6 +196,118 @@ fn flags_set_the_speed_pause_once_and_change_the_date() {
     through(slot, 0);
     through(date_slot, bar + places.date_owner_back);
     assert_eq!(calls(), ["date"]);
+
+    let shared = leak([0, 0, 0, 0, 0, 0, 0, 0, leak([leak([0usize])])]);
+    // Both buttons and the direct speed command must respect a timed event,
+    // including before the first tick of a loaded game.
+    let commands = std::array::from_fn(|_| {
+        let address = speed_command as *const () as usize;
+        (leak([address]), at(address))
+    });
+    let mut broken = commands;
+    broken[2].1.print ^= 1;
+    assert!(unsafe { time::speed_lock::install_at(0, &build, broken) }.is_err());
+    for (slot, original) in commands {
+        assert_eq!(memory::read::<usize>(slot), Some(original.rva));
+    }
+    unsafe { time::speed_lock::install_at(0, &build, commands).unwrap() };
+    let press = || {
+        for (i, (slot, _)) in commands.iter().enumerate() {
+            let f: unsafe extern "system" fn(usize) =
+                unsafe { std::mem::transmute(memory::read::<usize>(*slot).unwrap()) };
+            unsafe { f(i) };
+        }
+    };
+    let original = ["command 0", "command 1", "command 2"];
+    unsafe {
+        put(screen + 8, the_session);
+        put(game + build.global_flags, timed(&[("hse_speed", 5)], 7));
+        put(game + places.speed, 0i32);
+    }
+    press();
+    assert_eq!(calls(), ["speed 4"]);
+    assert_eq!(memory::read::<i32>(game + places.speed), Some(4));
+    unsafe { put(screen + 8, shared) };
+    press();
+    assert_eq!(calls(), original, "a shared session still runs every native command");
+    unsafe { put(screen + 8, the_session) };
+    for cleared in [0, timed(&[("hse_speed", 5)], 0), timed(&[("hse_speed", 6)], 3),
+                    timed(&[("hse_speed", 2), ("hse_speed", 3)], 3)] {
+        unsafe { put(game + build.global_flags, cleared) };
+        press();
+        assert_eq!(calls(), original);
+    }
+    unsafe { time::speed_lock::uninstall() };
+    press();
+    assert_eq!(calls(), original);
+
+    // The verified input is the only restricted caller. The same mode from
+    // a menu, focus change or console still reaches the game's method.
+    let pause_slot = table + 8 * places.toggle_slot;
+    let key_return = press_key as *const () as usize + 7;
+    let pause = || unsafe { std::mem::transmute::<usize, Toggle>(memory::read(pause_slot).unwrap()) };
+    let key = |mode| unsafe { press_key(screen, mode, pause()) };
+    let paused = || memory::read::<u8>(screen + places.paused).unwrap();
+    unsafe {
+        put(screen + 8, the_session);
+        put(screen + places.paused, 0u8);
+        put(game + build.global_flags, timed(&[("hse_no_pause", 1)], 3));
+        time::no_pause::install_at(0, &build, [key_return, key_return + 1]).unwrap();
+    }
+    key(1);
+    assert_eq!(paused(), 0);
+    assert!(calls().is_empty());
+    key(0);
+    assert_eq!(paused(), 1);
+    key(1);
+    assert_eq!(paused(), 0, "the player can unpause");
+    unsafe { pause()(screen, 1) };
+    assert_eq!(paused(), 1, "an unrelated caller still works");
+    assert_eq!(calls(), ["toggle 0", "toggle 1", "toggle 1"]);
+    unsafe {
+        put(screen + places.paused, 0u8);
+        put(screen + 8, shared);
+    }
+    key(1);
+    assert_eq!(calls(), ["toggle 1"], "a shared game owns its own controls");
+    unsafe { put(screen + 8, the_session) };
+    for cleared in [0, timed(&[("hse_no_pause", 1)], 0), timed(&[("hse_no_pause", 2)], 3)] {
+        unsafe {
+            put(screen + places.paused, 0u8);
+            put(game + build.global_flags, cleared);
+        }
+        key(1);
+        assert_eq!(calls(), ["toggle 1"]);
+    }
+    unsafe { time::no_pause::uninstall() };
+    assert_eq!(memory::read::<usize>(pause_slot), Some(places.toggle_pause.rva));
+
+    // The date remains visible in a shared game with rule changes off.
+    let cleared = CLEARED.lock().unwrap().len();
+    unsafe {
+        put(screen + 8, shared);
+        put(game + BUILDS[0].global_flags, store(&[("hse_speed", 3), ("hse_pause", 1), ("hse_date_hidden", 1)]));
+    }
+    through(slot, 0);
+    assert!(calls().is_empty());
+    through(date_slot, bar + places.date_owner_back);
+    assert_eq!(calls(), ["date", "text \"\""]);
+    assert_eq!(CLEARED.lock().unwrap().len(), cleared, "a shared game keeps its flags");
+
+    // The marker is process-wide. Opening a local save first must not consume
+    // orders, toggle pause, or switch the speed before the player joins.
+    winmm::stubs::only_pictures();
+    unsafe {
+        put(screen + 8, the_session);
+        put(screen + time::PLACES[0].paused, 0u8);
+        put(game + time::PLACES[0].speed, 0i32);
+    }
+    assert!(!hour::is_single_player());
+    through(slot, 0);
+    assert!(calls().is_empty());
+    through(date_slot, bar + places.date_owner_back);
+    assert_eq!(calls(), ["date", "text \"\""]);
+    assert_eq!(CLEARED.lock().unwrap().len(), cleared);
 
     unsafe { time::uninstall() };
     unsafe { hour::uninstall() };

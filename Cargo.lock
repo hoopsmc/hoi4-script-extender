@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "hoi4-script-extender"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "minisign",
  "minisign-verify",

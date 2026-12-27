@@ -456,9 +456,10 @@ fn finished_and_destroyed_buildings_name_country_state_and_type() {
             // Return from the trampoline to the original RIP-relative LEA.
             let first = common::real_more(&places.level_done, 20);
             image.function(places.level_done.rva, &first, &back, nothing as *const () as usize);
+            // Undo the pushes through byte 16 at the per-level damage entry.
             let back = [0x41, 0x5d, 0x41, 0x5c, 0x5f, 0x5e];
             let target = damaging as *const () as usize;
-            image.function(places.damage.rva, &common::real_more(&places.damage, 16), &back, target);
+            image.function(places.damage.rva, &common::real(&places.damage), &back, target);
         },
         |_| {},
         move |image| unsafe {
@@ -1000,4 +1001,87 @@ fn a_country_learns_which_states_its_war_is_about() {
             ("hse_on_war_goals_read", &[6, 9]),
         ])
     );
+}
+
+#[cfg(feature = "campaign-memory")]
+mod rules_common;
+
+#[cfg(feature = "campaign-memory")]
+#[test]
+fn a_new_process_can_recall_one_choice_without_loading_a_save() {
+    use std::os::windows::process::CommandExt;
+    use std::{env, fs, path::PathBuf, process::Command};
+
+    let Some(phase) = env::var_os("HSE_TEST_STORY_STEP") else {
+        let root = env::temp_dir().join(format!("test-story-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let data = root.join("hoi4-script-extender");
+        fs::create_dir(&data).unwrap();
+        for step in ["first", "second"] {
+            let code = Command::new(env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "a_new_process_can_recall_one_choice_without_loading_a_save",
+                ])
+                .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+                .env("LOCALAPPDATA", &root)
+                .env("HSE_TEST_STORY_STEP", step)
+                .status()
+                .unwrap();
+            assert!(code.success());
+            let n = fs::read_dir(data.join("memories")).unwrap().count();
+            assert_eq!(n, usize::from(step == "first"));
+        }
+        fs::remove_dir(data.join("memories")).unwrap();
+        fs::remove_dir(data).unwrap();
+        fs::remove_dir(root).unwrap();
+        return;
+    };
+    let root = PathBuf::from(env::var_os("LOCALAPPDATA").unwrap());
+    assert_eq!(root.parent(), Some(env::temp_dir().as_path()));
+    assert!(root.file_name().unwrap().to_string_lossy().starts_with("test-story-"));
+    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("examples/memory/hse_harbour");
+    winmm::campaign_memory::select(&[folder]);
+    let issue = |flag, value, response| {
+        let store = rules_common::store(&[(flag, value)]);
+        let who = country(5);
+        let game = words::<256>(&[]);
+        unsafe { rules_common::put(who + 0x230, store) };
+        list(game, 0x310, 0x31c, &[who]);
+        let got = hour_of(
+            "campaign_memory",
+            |image, build| {
+                image.put(build.game_state, &game.to_le_bytes());
+                build.text_of_token =
+                    image.code(0x1900, rules_common::text_of_token as *const () as usize);
+                build.flag_clear =
+                    image.code(0x1a00, rules_common::flag_clear as *const () as usize);
+            },
+            |_| {},
+            |_| {},
+        );
+        assert_eq!(got, seen(&[(response, &[5])]));
+        assert_eq!(memory::read::<i32>(store + 20), Some(0));
+    };
+    if phase == "first" {
+        issue(
+            "hse_recall_demo_harbour",
+            1,
+            "hse_on_recall_demo_harbour_empty",
+        );
+        issue(
+            "hse_remember_demo_harbour",
+            2,
+            "hse_on_remember_demo_harbour",
+        );
+    } else {
+        assert_eq!(phase, "second");
+        issue("hse_recall_demo_harbour", 1, "hse_on_recall_demo_harbour_2");
+        issue("hse_forget_demo_harbour", 1, "hse_on_forget_demo_harbour");
+        issue(
+            "hse_recall_demo_harbour",
+            1,
+            "hse_on_recall_demo_harbour_empty",
+        );
+    }
 }

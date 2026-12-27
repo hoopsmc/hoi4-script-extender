@@ -107,8 +107,15 @@
      "what": "Close or open a state",
      "script": "`set_state_flag = hse_closed` or `hse_open` (state scope)",
      "trigger": "hse_feature_map",
-     "notes": "Closed wins. The rule changes at once. The drawn border line follows when the game next redraws it.",
+     "notes": "Closed wins",
      "state": "seen in the game"
+    },
+    {
+     "what": "Raise or sink one stage of a prepared island (experimental)",
+     "script": "`hse_land_rise_<name> = yes` or `hse_land_sink_<name> = yes`",
+     "trigger": "hse_feature_land",
+     "notes": "[Generate the effects](LAND.md) for empty states. One saved stage per island. Requires the original map shaders. Visuals and in-game loading are unverified",
+     "state": "tested without the game"
     },
     {
      "what": "Change a state's terrain",
@@ -128,14 +135,14 @@
      "what": "Close a border",
      "script": "`set_global_flag = hse_border_closed_<a>_<b>`",
      "trigger": "hse_feature_border",
-     "notes": "Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check. The rule changes at once. The drawn border line follows when the game next redraws it.",
+     "notes": "Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check",
      "state": "seen in the game"
     },
     {
      "what": "Open an impassable border",
      "script": "`set_global_flag = hse_border_open_<a>_<b>`",
      "trigger": "hse_feature_border",
-     "notes": "Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified. The rule changes at once. The drawn border line follows when the game next redraws it.",
+     "notes": "Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified",
      "state": "seen in the game"
     },
     {
@@ -149,8 +156,71 @@
      "what": "Pulse a red or blue glow at the edge of a state",
      "script": "`set_state_flag = hse_ground_glow_red` or `hse_ground_glow_blue` (state scope)",
      "trigger": "hse_feature_ground",
-     "notes": "One strength. Red takes priority over blue. Both override ground tints. Both colours were visible near and far over Brandenburg and Saxony. The pulse is subtle",
+     "notes": "Red takes priority over blue. Both colours were visible near and far over Brandenburg and Saxony. The pulse is subtle",
      "state": "seen in the game"
+    },
+    {
+     "what": "Give a state a pulsing gold edge",
+     "script": "`set_state_flag = hse_ground_glow_gold` (state scope). Clear the flag to restore the previous colour",
+     "trigger": "hse_feature_ground_gold",
+     "notes": "Within each style, red and green take priority over gold, then blue. A glow currently takes priority over tints. Use red as a fallback on older builds with ground support",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Give a state a green edge",
+     "script": "`set_state_flag = { flag = hse_ground_glow_green value = 60 }` in state scope",
+     "trigger": "hse_feature_ground_glow",
+     "notes": "Choose red, green, gold, blue, violet or white. Use strengths from 20 to 90. Clear the same flag to remove the light",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Pulse while the game is paused",
+     "script": "`set_state_flag = { flag = hse_ground_pulse_green value = 80 }` in state scope",
+     "trigger": "hse_feature_ground_pulse",
+     "notes": "A full pulse takes four real seconds. It takes priority over an ordinary glow",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Pass a light from state to state",
+     "script": "`hse_wave_beacon_start = yes` in country scope after compiling the [example route](../examples/waves/README.md)",
+     "trigger": "hse_feature_ground_wave",
+     "notes": "Loop in real time, including on pause. The phase can differ after a reload. Stop with `hse_wave_beacon_stop = yes`",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Spread light from a neighbouring state",
+     "script": "`set_state_flag = { flag = hse_ground_spread_green value = 14 }` beside a green glow in state scope",
+     "trigger": "hse_feature_ground_spread",
+     "notes": "The light spreads through the province network over 14 game days. Clear both flags to remove it. See [light and weather](LIGHT.md)",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Move the snow line",
+     "script": "`set_global_flag = { flag = hse_snow_line value = 60 }`",
+     "trigger": "hse_feature_ground_snowline",
+     "notes": "Set a height from 0 to 100. The line moves over 20 game days. Set `hse_snow_line_from` to the previous percentage for a custom starting level. The state flag `hse_ground_snowline` sets a seasonal local line",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Show weather over a state",
+     "script": "`set_state_flag = { flag = hse_weather_snowstorm value = 80 }` in state scope",
+     "trigger": "hse_feature_ground_weather",
+     "notes": "Use `hse_weather_ash`, `hse_weather_cloud` or `hse_weather_fog` for other pictures. These effects leave simulation weather and attrition alone",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Light the map around the pointer",
+     "script": "`set_country_flag = { flag = hse_cursor_light value = 210 days = 7 }`",
+     "trigger": "hse_feature_cursor_light",
+     "notes": "Use `hse_cursor_light_dark` to light only darkened land. The beam follows the local pointer during a pause. See [Cursor light](CURSOR_LIGHT.md)",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Send a wave of colour along a river, lake or sea",
+     "script": "`set_global_flag = { flag = hse_water_blood_nile value = 100 }`. Set `hse_water_spread_nile` to 12 first for a 12-second wave",
+     "trigger": "hse_feature_water",
+     "notes": "Generate `hse/water.txt` with `python scripts/water.py examples/water/nile.txt --map <map folder> --mod <mod>`. Choose blood, red, green, black, gold, blue, white or violet. Rivers in the same province change together. White freezes the sea under normal lighting and leaves active game stripes alone. Other colours temporarily cover occupation stripes and ground effects in those provinces",
+     "state": "experimental, pending a game check"
     },
     {
      "what": "Way between far provinces (experimental)",
@@ -166,11 +236,25 @@
    "about": "",
    "abilities": [
     {
-     "what": "Lock the game speed",
+     "what": "Set the game speed each hour",
      "script": "`set_global_flag = { flag = hse_speed value = 3 }`",
      "trigger": "hse_feature_time",
      "notes": "Value 1 to 5, set each hour. Conflicting speeds leave the current speed alone",
      "state": "seen in the game"
+    },
+    {
+     "what": "Hold a speed for an event",
+     "script": "`set_global_flag = { flag = hse_speed value = 5 days = 3 }`",
+     "trigger": "hse_feature_speed_lock",
+     "notes": "A timed request keeps the speed through the speed controls. Pause remains available. Clear the flag to end early. See [Temporary event controls](../examples/event_controls/README.md)",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Temporarily prevent manual pausing",
+     "script": "`set_global_flag = { flag = hse_no_pause value = 1 days = 3 }`",
+     "trigger": "hse_feature_no_pause",
+     "notes": "Only the pause key and button are affected. Unpause, automatic pauses and menus still work. Clear the flag to end early",
+     "state": "experimental, pending a game check"
     },
     {
      "what": "Pause once",
@@ -187,17 +271,17 @@
      "state": "seen in the game"
     },
     {
-     "what": "Retreat from all land battles",
+     "what": "Set organisation to zero for your divisions in land battles",
      "script": "`set_country_flag = hse_battle_retreat` (country scope)",
      "trigger": "hse_feature_battle_orders",
-     "notes": "Organisation to 0 once. Simultaneous win and retreat requests clear both flags without acting",
+     "notes": "Applies once. The game decides whether divisions move or stop attacking. Setting both win and retreat flags in the same hour cancels both",
      "state": "tested without the game"
     },
     {
-     "what": "Win all land battles",
+     "what": "Set organisation to zero for enemy divisions in land battles",
      "script": "`set_country_flag = hse_battle_win` (country scope)",
      "trigger": "hse_feature_battle_orders",
-     "notes": "Enemy organisation to 0 once, reserves included. A simultaneous retreat cancels both",
+     "notes": "Applies once to opponents in your battles, including reserves. The game decides the outcome. Setting both win and retreat flags in the same hour cancels both",
      "state": "tested without the game"
     },
     {
@@ -234,6 +318,44 @@
      "trigger": "hse_feature_insertions",
      "notes": "Several mods can change the same file. A piece without its place is named in the log. Not for zipped mods",
      "state": "seen in the game"
+    }
+   ]
+  },
+  {
+   "group": "Optional builds",
+   "about": "Check the feature trigger before starting an effect. Supply its fallback file from the matching example. The scene build includes the camera. Campaign memory requires a separate build.",
+   "abilities": [
+    {
+     "what": "Visit a list of places and return to the original view",
+     "script": "`set_country_flag = hse_scene_play_outbreak` on a human country. Supply `hse/scenes.txt`",
+     "trigger": "hse_feature_scene",
+     "build_feature": "scene",
+     "notes": "Build with `--features scene`. Up to 20 real seconds including the return. Listen for `hse_on_scene_finished_outbreak` and `hse_on_scene_skipped_outbreak`. The mod supplies the event and fallback. See `examples/scenes`",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Carry a map model along the camera route",
+     "script": "Create a scripted entity with a unique id. Add `carry 7123` below `follow 160 24` in the scene recipe",
+     "trigger": "hse_feature_scene",
+     "build_feature": "scene",
+     "notes": "The mod owns the model and its animation. The campaign saves its pose. A scene can report selected stops and state crossings. See [Air Mail](../examples/object/README.md)",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Play a camera path",
+     "script": "`set_country_flag = hse_camera_play_<path>` or `set_global_flag = hse_camera_stop`",
+     "trigger": "hse_feature_camera",
+     "build_feature": "camera",
+     "notes": "Declare shots in `hse/camera.txt`. A country can use `hse_on_camera_finished` or `hse_on_camera_finished_<path>` to start the next scene. See `examples/camera`",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Recall a choice in a later campaign",
+     "script": "`set_country_flag = { flag = hse_remember_<slot> value = 2 }`, `set_country_flag = hse_recall_<slot>` or `set_country_flag = hse_forget_<slot>`",
+     "trigger": "hse_feature_campaign_memory",
+     "build_feature": "campaign-memory",
+     "notes": "Declare slots in `hse/memory.txt`. Recall sends `hse_on_recall_<slot>_<number>` or `hse_on_recall_<slot>_empty`. The choice lives in the local Windows profile. See `examples/memory` for replies, limits and erasure",
+     "state": "experimental, pending a game check"
     }
    ]
   }

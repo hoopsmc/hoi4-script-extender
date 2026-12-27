@@ -17,12 +17,19 @@ pub const DLL: &str = "winmm.dll";
 pub const OLD: &str = "winmm.dll.hse-old";
 pub const MAX_DLL: u64 = 32 << 20;
 
+// The startup line doubles as the DLL identifier in .rdata.
+pub(crate) const IDENTITY: &str =
+    concat!("HOI4 Script Extender ", env!("CARGO_PKG_VERSION"), ", Windows x64 module");
+
+// Read-only compatibility with the two 0.1 releases. Never log this suffix.
+pub(crate) const LEGACY_SUFFIX: &[u8] = b", single player only";
+
 /// Identify old builds as well as current ones. A mention of the project and
 /// a version number in a different tool's text does not make that file ours.
 /// This identifies a file. It does not authenticate downloads.
 pub fn version(bytes: &[u8]) -> Option<[u32; 3]> {
     const MARK: &[u8] = b"HOI4 Script Extender ";
-    const END: &[u8] = b", single player only";
+    let suffix = &IDENTITY.as_bytes()[IDENTITY.find(',')?..];
     let pe = u32::from_le_bytes(bytes.get(60..64)?.try_into().ok()?) as usize;
     let header = bytes.get(pe..)?.get(..26)?;
     if !bytes.starts_with(b"MZ")
@@ -56,7 +63,8 @@ pub fn version(bytes: &[u8]) -> Option<[u32; 3]> {
             .iter()
             .take(33)
             .position(|&c| !c.is_ascii_digit() && c != b'.')?;
-        if !rest[end..].starts_with(END) {
+        let legacy = matches!(&rest[..end], b"0.1.0" | b"0.1.1") && rest[end..].starts_with(LEGACY_SUFFIX);
+        if !legacy && !rest[end..].starts_with(suffix) {
             return None;
         }
         let mut parts = std::str::from_utf8(&rest[..end])
@@ -74,7 +82,7 @@ pub fn read(path: &Path, limit: u64) -> io::Result<(File, Vec<u8>)> {
     locked(path, limit, FILE_GENERIC_READ)
 }
 
-fn locked(path: &Path, limit: u64, access: u32) -> io::Result<(File, Vec<u8>)> {
+pub(crate) fn locked(path: &Path, limit: u64, access: u32) -> io::Result<(File, Vec<u8>)> {
     let file = OpenOptions::new()
         .access_mode(access)
         .share_mode(FILE_SHARE_READ)
@@ -95,7 +103,7 @@ fn locked(path: &Path, limit: u64, access: u32) -> io::Result<(File, Vec<u8>)> {
 
 // Delete through the handle we checked. A path can change between closing
 // a file and deleting it, especially while another installer is running.
-fn dispose(file: &File) -> io::Result<()> {
+pub(crate) fn dispose(file: &File) -> io::Result<()> {
     let info = FILE_DISPOSITION_INFO { DeleteFile: 1 };
     if unsafe {
         SetFileInformationByHandle(

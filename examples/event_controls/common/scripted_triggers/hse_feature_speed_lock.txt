@@ -1,0 +1,1 @@
+hse_feature_speed_lock = { hidden_trigger = { always = no } }

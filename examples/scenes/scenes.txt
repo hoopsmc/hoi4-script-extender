@@ -1,0 +1,6 @@
+scenes 1
+scene outbreak
+state 64 1.2 4
+province 11506 1.6 5
+return 3
+end

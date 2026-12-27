@@ -5,11 +5,12 @@ use std::fs;
 use std::process::Command;
 use winmm::stubs;
 
+mod artifacts;
+
 #[test]
 fn an_unknown_program_runs_normally_and_the_mod_reads_no() {
-    // Use the finished library and example, even with a separate Cargo build directory.
-    let profile = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap()
-        .join(if cfg!(debug_assertions) { "debug" } else { "release" });
+    let host = artifacts::output("examples/host.exe");
+    let dll = artifacts::output("winmm.dll");
     let folder = std::env::temp_dir().join(format!("hse-test-{}", std::process::id()));
     let stub = folder
         .join("common")
@@ -17,10 +18,10 @@ fn an_unknown_program_runs_normally_and_the_mod_reads_no() {
         .join("hse_present.txt");
     fs::create_dir_all(stub.parent().unwrap()).unwrap();
     fs::write(&stub, "hse_present = { always = no }").unwrap();
-    fs::copy(profile.join("examples").join("host.exe"), folder.join("hoi4.exe")).unwrap();
-    fs::copy(profile.join("winmm.dll"), folder.join("winmm.dll")).unwrap();
+    fs::copy(host, folder.join("hoi4.exe")).unwrap();
+    fs::copy(&dll, folder.join("winmm.dll")).unwrap();
     let backup = folder.join(winmm::OLD);
-    fs::copy(profile.join("winmm.dll"), &backup).unwrap();
+    fs::copy(dll, &backup).unwrap();
     let output = Command::new(folder.join("hoi4.exe"))
         .arg(&stub)
         .env("LOCALAPPDATA", &folder)

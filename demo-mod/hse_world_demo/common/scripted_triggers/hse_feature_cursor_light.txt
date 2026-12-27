@@ -1,0 +1,1 @@
+hse_feature_cursor_light = { hidden_trigger = { always = no } }

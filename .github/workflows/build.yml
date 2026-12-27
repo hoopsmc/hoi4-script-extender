@@ -11,9 +11,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo build --release --locked --examples
-      - run: cargo build --release --locked
-      - run: cargo test --release --locked
+      - run: cargo build --release --locked --features scene
+      # Tests use unwinding. Keep their library separate from the DLL for Setup.
+      - run: cargo test --release --locked --features scene --no-fail-fast --target-dir target/tests
+        env:
+          HSE_TEST_PROFILE: ${{ github.workspace }}/target/release
       - run: python scripts/abilities.py --check
+      - run: python -I scripts/test_land.py
+      - run: python -I scripts/test_talvyr_country.py
+      - run: python -I scripts/test_scenes.py
+      - run: python -I scripts/test_waves.py
+      - run: python -I scripts/test_water.py
+      - run: python -I scripts/test_zoom.py
+      - run: python -E -s scripts/test_shared_check.py
       - run: cargo test --release --locked
         working-directory: setup
       - run: cargo build --release --locked

@@ -1,0 +1,18 @@
+scenes 1
+scene mail
+follow 160 24
+carry 7123
+state 64 1.5
+state 59 1
+state 56 1
+state 36 1
+state 7 1
+province 2799 1.5
+state 125 1.5
+state 126 1
+state 127 1
+province 2977 1
+state 15 1
+province 11506 1.5
+return 2
+end

@@ -1,0 +1,16 @@
+hse_talvyr = {
+    hse_talvyr_rise = {
+        icon = generic_construction
+        cost = 0
+        available = { check_variable = { global.hse_land_stage_talvyr < 3 } }
+        complete_effect = { hse_land_rise_talvyr = yes }
+        ai_will_do = { factor = 0 }
+    }
+    hse_talvyr_sink = {
+        icon = generic_naval
+        cost = 0
+        available = { check_variable = { global.hse_land_stage_talvyr > 0 } }
+        complete_effect = { hse_land_sink_talvyr = yes }
+        ai_will_do = { factor = 0 }
+    }
+}

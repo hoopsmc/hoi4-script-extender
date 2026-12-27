@@ -6,7 +6,13 @@ Use an unpacked mod. In a zipped mod all `hse_` trigger files still answer no, e
 
 Most flags take effect after a game hour. Advance the clock before checking them. The game saves flags, so a flag left in place can take effect again after the extender returns. Script effects already carried out can persist without it.
 
-In a shared game every player needs the same version of the extender and the same mods. This is new and not tested yet, and in 0.1.1 the effects pause in shared games. Changes to files as the game reads them may affect the checksum.
+For [land in stages](LAND.md), use the generated files together. The island example builds its map locally.
+
+The [light and weather guide](LIGHT.md) covers state colours, snow, weather and zoom. For a camera route, start with [a short journey](../examples/scenes/README.md) or [a moving model](../examples/object/README.md).
+
+In a shared game every player needs the same version of the extender and the same mods. Multiplayer is unverified. Changes to files as the game reads them may affect the checksum.
+
+In shared games the extender disables its rules. Triggers read at startup can still answer yes. [Visual mode](MULTIPLAYER.md) leaves those triggers unchanged for the whole launch.
 
 “Seen in the game” means an earlier run exercised that feature. It does not certify every version or combination of mods. The other entries have offline coverage only. The tables come from [abilities.json](abilities.json).
 
@@ -40,13 +46,23 @@ The map follows the flags. Clearing a flag brings the old state back (a way clos
 
 | What it does | Line of script | Stub trigger | What to know | State |
 |---|---|---|---|---|
-| Close or open a state | `set_state_flag = hse_closed` or `hse_open` (state scope) | `hse_feature_map` | Closed wins. The rule changes at once. The drawn border line follows when the game next redraws it. | seen in the game |
+| Close or open a state | `set_state_flag = hse_closed` or `hse_open` (state scope) | `hse_feature_map` | Closed wins | seen in the game |
+| Raise or sink one stage of a prepared island (experimental) | `hse_land_rise_<name> = yes` or `hse_land_sink_<name> = yes` | `hse_feature_land` | [Generate the effects](LAND.md) for empty states. One saved stage per island. Requires the original map shaders. Visuals and in-game loading are unverified | tested without the game |
 | Change a state's terrain | `set_state_flag = hse_terrain_<category>` (state scope) | `hse_feature_map` | Use a land terrain such as `marsh`. A campaign log confirmed the change and restoration in all seven provinces of Iceland. Competing terrain requests for one state cancel each other | seen in the game |
 | Change one province's terrain | `set_global_flag = hse_terrain_<province>_<category>` | `hse_feature_province_terrain` | Overrides the state's terrain. Different requests for one province cancel each other | seen in the game |
-| Close a border | `set_global_flag = hse_border_closed_<a>_<b>` | `hse_feature_border` | Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check. The rule changes at once. The drawn border line follows when the game next redraws it. | seen in the game |
-| Open an impassable border | `set_global_flag = hse_border_open_<a>_<b>` | `hse_feature_border` | Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified. The rule changes at once. The drawn border line follows when the game next redraws it. | seen in the game |
+| Close a border | `set_global_flag = hse_border_closed_<a>_<b>` | `hse_feature_border` | Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check | seen in the game |
+| Open an impassable border | `set_global_flag = hse_border_open_<a>_<b>` | `hse_feature_border` | Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified | seen in the game |
 | Colour the ground of a state | `set_state_flag = { flag = hse_ground_burned value = 60 }` in state scope. Also `hse_ground_frost` or `hse_ground_dark` | `hse_feature_ground` | Cosmetic. Set tint strength with `value` (20% to 90% in steps of 10 percentage points). Burned takes priority over frost, then dark. Near the coast, shallow water can show stepped edges | seen in the game |
-| Pulse a red or blue glow at the edge of a state | `set_state_flag = hse_ground_glow_red` or `hse_ground_glow_blue` (state scope) | `hse_feature_ground` | One strength. Red takes priority over blue. Both override ground tints. Both colours were visible near and far over Brandenburg and Saxony. The pulse is subtle | seen in the game |
+| Pulse a red or blue glow at the edge of a state | `set_state_flag = hse_ground_glow_red` or `hse_ground_glow_blue` (state scope) | `hse_feature_ground` | Red takes priority over blue. Both colours were visible near and far over Brandenburg and Saxony. The pulse is subtle | seen in the game |
+| Give a state a pulsing gold edge | `set_state_flag = hse_ground_glow_gold` (state scope). Clear the flag to restore the previous colour | `hse_feature_ground_gold` | Within each style, red and green take priority over gold, then blue. A glow currently takes priority over tints. Use red as a fallback on older builds with ground support | experimental, pending a game check |
+| Give a state a green edge | `set_state_flag = { flag = hse_ground_glow_green value = 60 }` in state scope | `hse_feature_ground_glow` | Choose red, green, gold, blue, violet or white. Use strengths from 20 to 90. Clear the same flag to remove the light | experimental, pending a game check |
+| Pulse while the game is paused | `set_state_flag = { flag = hse_ground_pulse_green value = 80 }` in state scope | `hse_feature_ground_pulse` | A full pulse takes four real seconds. It takes priority over an ordinary glow | experimental, pending a game check |
+| Pass a light from state to state | `hse_wave_beacon_start = yes` in country scope after compiling the [example route](../examples/waves/README.md) | `hse_feature_ground_wave` | Loop in real time, including on pause. The phase can differ after a reload. Stop with `hse_wave_beacon_stop = yes` | experimental, pending a game check |
+| Spread light from a neighbouring state | `set_state_flag = { flag = hse_ground_spread_green value = 14 }` beside a green glow in state scope | `hse_feature_ground_spread` | The light spreads through the province network over 14 game days. Clear both flags to remove it. See [light and weather](LIGHT.md) | experimental, pending a game check |
+| Move the snow line | `set_global_flag = { flag = hse_snow_line value = 60 }` | `hse_feature_ground_snowline` | Set a height from 0 to 100. The line moves over 20 game days. Set `hse_snow_line_from` to the previous percentage for a custom starting level. The state flag `hse_ground_snowline` sets a seasonal local line | experimental, pending a game check |
+| Show weather over a state | `set_state_flag = { flag = hse_weather_snowstorm value = 80 }` in state scope | `hse_feature_ground_weather` | Use `hse_weather_ash`, `hse_weather_cloud` or `hse_weather_fog` for other pictures. These effects leave simulation weather and attrition alone | experimental, pending a game check |
+| Light the map around the pointer | `set_country_flag = { flag = hse_cursor_light value = 210 days = 7 }` | `hse_feature_cursor_light` | Use `hse_cursor_light_dark` to light only darkened land. The beam follows the local pointer during a pause. See [Cursor light](CURSOR_LIGHT.md) | experimental, pending a game check |
+| Send a wave of colour along a river, lake or sea | `set_global_flag = { flag = hse_water_blood_nile value = 100 }`. Set `hse_water_spread_nile` to 12 first for a 12-second wave | `hse_feature_water` | Generate `hse/water.txt` with `python scripts/water.py examples/water/nile.txt --map <map folder> --mod <mod>`. Choose blood, red, green, black, gold, blue, white or violet. Rivers in the same province change together. White freezes the sea under normal lighting and leaves active game stripes alone. Other colours temporarily cover occupation stripes and ground effects in those provinces | experimental, pending a game check |
 | Way between far provinces (experimental) | `set_global_flag = hse_way_<a>_<b>` | `hse_feature_tunnel` | Unknown whether AI, pathfinding and supply use it. A closed border wins. Clearing the way leaves an impassable border | tested without the game |
 
 ## Rules and screen
@@ -57,16 +73,30 @@ The map follows the flags. Clearing a flag brings the old state back (a way clos
 
 | What it does | Line of script | Stub trigger | What to know | State |
 |---|---|---|---|---|
-| Lock the game speed | `set_global_flag = { flag = hse_speed value = 3 }` | `hse_feature_time` | Value 1 to 5, set each hour. Conflicting speeds leave the current speed alone | seen in the game |
+| Set the game speed each hour | `set_global_flag = { flag = hse_speed value = 3 }` | `hse_feature_time` | Value 1 to 5, set each hour. Conflicting speeds leave the current speed alone | seen in the game |
+| Hold a speed for an event | `set_global_flag = { flag = hse_speed value = 5 days = 3 }` | `hse_feature_speed_lock` | A timed request keeps the speed through the speed controls. Pause remains available. Clear the flag to end early. See [Temporary event controls](../examples/event_controls/README.md) | experimental, pending a game check |
+| Temporarily prevent manual pausing | `set_global_flag = { flag = hse_no_pause value = 1 days = 3 }` | `hse_feature_no_pause` | Only the pause key and button are affected. Unpause, automatic pauses and menus still work. Clear the flag to end early | experimental, pending a game check |
 | Pause once | `set_global_flag = hse_pause` | `hse_feature_time` | The flag is cleared | tested without the game |
 | Hide or replace the date | `set_global_flag = hse_date_hidden` or `hse_date_text_<loc key>` | `hse_feature_time` | Hidden wins. Two different text keys leave the normal date. Refreshes with the top bar | seen in the game |
-| Retreat from all land battles | `set_country_flag = hse_battle_retreat` (country scope) | `hse_feature_battle_orders` | Organisation to 0 once. Simultaneous win and retreat requests clear both flags without acting | tested without the game |
-| Win all land battles | `set_country_flag = hse_battle_win` (country scope) | `hse_feature_battle_orders` | Enemy organisation to 0 once, reserves included. A simultaneous retreat cancels both | tested without the game |
+| Set organisation to zero for your divisions in land battles | `set_country_flag = hse_battle_retreat` (country scope) | `hse_feature_battle_orders` | Applies once. The game decides whether divisions move or stop attacking. Setting both win and retreat flags in the same hour cancels both | tested without the game |
+| Set organisation to zero for enemy divisions in land battles | `set_country_flag = hse_battle_win` (country scope) | `hse_feature_battle_orders` | Applies once to opponents in your battles, including reserves. The game decides the outcome. Setting both win and retreat flags in the same hour cancels both | tested without the game |
 | Plan a parachute landing | `set_country_flag = hse_drop_<province>` (country scope) | `hse_feature_drop` | Paratroopers of one army that stand on an air base get the target. The lowest target number is considered first. Failures are logged | tested without the game |
 | Change strength or organisation in battle | `set_country_flag = { flag = hse_battle_strength value = 20 }` or `hse_battle_organisation` | `hse_feature_battle_orders` | Percent of each fighting division's maximum, may be negative. Once | tested without the game |
 | Hide messages | `set_global_flag = hse_messages_hidden` or `hse_diplomatic_messages_hidden`, also with your own ending such as `_mymod`. Set it before an effect and clear it after | `hse_feature_messages` | After the first game hour since launch, the extender checks the flags as messages arrive. Event windows, including `news_event`, stay visible. A hidden request may time out unseen | tested without the game |
 | Production lines down to 0 factories | `set_global_flag = hse_lines_can_stop` | `hse_feature_lines` | Lets the "-" button reach 0 | tested without the game |
 | Change a window or other text file of the game without replacing it | a file in `hse/insertions/` of your mod, see [insertions](#insertions) | `hse_feature_insertions` | Several mods can change the same file. A piece without its place is named in the log. Not for zipped mods | seen in the game |
+
+## Optional builds
+<!-- Optional builds -->
+
+Check the feature trigger before starting an effect. Supply its fallback file from the matching example. The scene build includes the camera. Campaign memory requires a separate build.
+
+| What it does | Line of script | Stub trigger | What to know | State |
+|---|---|---|---|---|
+| Visit a list of places and return to the original view | `set_country_flag = hse_scene_play_outbreak` on a human country. Supply `hse/scenes.txt` | `hse_feature_scene` | Build with `--features scene`. Up to 20 real seconds including the return. Listen for `hse_on_scene_finished_outbreak` and `hse_on_scene_skipped_outbreak`. The mod supplies the event and fallback. See `examples/scenes` | experimental, pending a game check |
+| Carry a map model along the camera route | Create a scripted entity with a unique id. Add `carry 7123` below `follow 160 24` in the scene recipe | `hse_feature_scene` | The mod owns the model and its animation. The campaign saves its pose. A scene can report selected stops and state crossings. See [Air Mail](../examples/object/README.md) | experimental, pending a game check |
+| Play a camera path | `set_country_flag = hse_camera_play_<path>` or `set_global_flag = hse_camera_stop` | `hse_feature_camera` | Declare shots in `hse/camera.txt`. A country can use `hse_on_camera_finished` or `hse_on_camera_finished_<path>` to start the next scene. See `examples/camera` | experimental, pending a game check |
+| Recall a choice in a later campaign | `set_country_flag = { flag = hse_remember_<slot> value = 2 }`, `set_country_flag = hse_recall_<slot>` or `set_country_flag = hse_forget_<slot>` | `hse_feature_campaign_memory` | Declare slots in `hse/memory.txt`. Recall sends `hse_on_recall_<slot>_<number>` or `hse_on_recall_<slot>_empty`. The choice lives in the local Windows profile. See `examples/memory` for replies, limits and erasure | experimental, pending a game check |
 
 ## Insertions
 

@@ -1,0 +1,1 @@
+hse_feature_campaign_memory = { hidden_trigger = { always = no } }

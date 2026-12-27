@@ -1,0 +1,15 @@
+add_namespace = hse_talvyr
+
+country_event = {
+    id = hse_talvyr.1
+    hidden = yes
+    is_triggered_only = yes
+    immediate = { hse_land_rise_talvyr = yes }
+}
+
+country_event = {
+    id = hse_talvyr.2
+    hidden = yes
+    is_triggered_only = yes
+    immediate = { hse_land_sink_talvyr = yes }
+}

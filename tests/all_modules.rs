@@ -36,6 +36,8 @@ fn all_modules_fit_together_and_go_without_a_trace() {
         // A build without a list of known native parts leaves that module off.
         assert!(result.is_ok() || module.name == "native", "{}: {result:?}", module.name);
     }
+    #[cfg(feature = "scene")]
+    assert!(winmm::camera::scene_supported(true), "scene overlay or carried model did not match");
     assert!(image() != before);
     for (module, _) in results.iter().rev() {
         unsafe { (module.uninstall)() };

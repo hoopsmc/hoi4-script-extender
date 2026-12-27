@@ -12,6 +12,11 @@ use crate::memory::{self, read};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+#[path = "event_speed.rs"]
+pub mod speed_lock;
+#[path = "event_pause.rs"]
+pub mod no_pause;
+
 const TEXT_PREFIX: &str = "hse_date_text_";
 
 #[path = "time_speed.rs"]
@@ -164,7 +169,8 @@ unsafe extern "system" fn date_detour(a: usize, b: usize, c: usize, d: usize) ->
     if !crate::ground::active() {
         hour::before_frame();
     }
-    if !DATE_REQUESTED.load(Ordering::SeqCst) || !hour::is_single_player() {
+    // The date text is a picture, so it shows in shared games too. Speed and pause do not.
+    if !DATE_REQUESTED.load(Ordering::SeqCst) || hour::loading() || hour::current_session() == 0 {
         return result;
     }
     let Some((base, build, places)) =
@@ -212,10 +218,13 @@ unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
         return;
     };
     let store = flags::global_store(base, build);
-    let found = if single_player { flags::ours(base, build, store) } else { Vec::new() };
+    let found = flags::ours(base, build, store);
     DATE_REQUESTED.store(found.iter().any(|flag| {
         &*flag.name == "hse_date_hidden" || flag.name.starts_with(TEXT_PREFIX)
     }), Ordering::SeqCst);
+    if !single_player || crate::stubs::pictures_only() {
+        return;
+    }
     let speeds = found.iter()
         .filter(|flag| &*flag.name == "hse_speed" && (1..=5).contains(&flag.value))
         .map(|flag| i32::from(flag.value) - 1);

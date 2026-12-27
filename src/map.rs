@@ -6,6 +6,8 @@
 //! - `hse_open`: troops may enter, also where the map says no
 //! - `hse_terrain_<category>`: every province of the state becomes this terrain, for example
 //!   `hse_terrain_marsh`
+//! - `hse_terrain_marsh_forest`: only original forest becomes marsh, unless the
+//!   map defines its own land category called `marsh_forest`
 //!
 //! The map follows the flags after each hour and when a save finishes loading.
 //! The game saves flags itself. Clearing a flag restores the underlying state.
@@ -20,6 +22,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const TERRAIN_PREFIX: &str = "hse_terrain_";
+const MARSH_FOREST: &str = "marsh_forest";
 
 type Database = unsafe extern "system" fn() -> usize;
 type Two = unsafe extern "system" fn(usize, usize) -> usize;
@@ -76,6 +79,22 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn active() -> bool {
     ACTIVE.load(Ordering::SeqCst)
+}
+
+/// Read back the live value before hiding a stage. A failed access change
+/// must not leave a traversable province invisible.
+pub(crate) fn closed(build: &Build, state: usize) -> bool {
+    access_mark(build, state) == Some(1)
+}
+
+pub(crate) fn access_mark(build: &Build, state: usize) -> Option<u8> {
+    let m = &build.map;
+    state.checked_add(m.state_definition)
+        .and_then(read::<usize>)
+        .filter(|&p| p != 0)
+        .and_then(|p| p.checked_add(m.definition_impassable))
+        .and_then(read::<u8>)
+        .filter(|&value| value <= 1)
 }
 
 /// Ask the map drawer to redraw changed borders where a standalone entry exists.
@@ -180,7 +199,7 @@ unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
     }
 }
 
-pub(crate) unsafe fn after_load(base: usize, build: &Build) {
+pub(crate) unsafe fn after_load(base: usize, build: &Build, single_player: bool) {
     if active() || crate::province_terrain::active() {
         // Resolve names again. Keep the originals for map definitions that
         // still hold our last write, even if the whole map was reused.
@@ -189,7 +208,7 @@ pub(crate) unsafe fn after_load(base: usize, build: &Build) {
         {
             memory.names.clear();
         }
-        unsafe { reconcile(base, build, true) };
+        unsafe { reconcile(base, build, single_player) };
     }
 }
 
@@ -234,6 +253,8 @@ unsafe fn one_state(
         for flag in flags::ours(base, build, store) {
             match &*flag.name {
                 "hse_closed" => closed = Some(1u8),
+                crate::land::FLAG if crate::land::claims(id) => closed = Some(1u8),
+                crate::land::SURFACED if crate::land::claims(id) => closed = closed.or(Some(0)),
                 "hse_open" => closed = closed.or(Some(0)),
                 name => {
                     if let Some(name) = name.strip_prefix(TERRAIN_PREFIX).filter(|name| !name.is_empty()) {
@@ -280,13 +301,20 @@ unsafe fn one_state(
     let mut lookup = |name: &str| {
         *memory.names.entry(name.to_owned()).or_insert_with(|| {
             let found = unsafe { terrain(base, build, name) };
-            if found.is_none() {
+            if found.is_none() && name != MARSH_FOREST {
                 log::line(&format!("map: \"{name}\" in state {id} is no land terrain"));
             }
             found
         })
     };
     let general = wanted.name().and_then(&mut lookup);
+    // Resolve the complete category first so modded terrain names keep their meaning.
+    // This is still one state request, subject to the same conflicts as any other.
+    let filtered = if general.is_none() && wanted.name() == Some(MARSH_FOREST) {
+        lookup("forest").zip(lookup("marsh"))
+    } else {
+        None
+    };
     let mut mask = 0;
     let mut changes = Vec::new();
     let mut remains = false;
@@ -300,7 +328,8 @@ unsafe fn one_state(
         let number = crate::world::province_id(build, province);
         let special = overrides.and_then(|table| table.get(&number))
             .and_then(Choice::name).and_then(&mut lookup);
-        let target = special.or(general).unwrap_or(original);
+        let matched = filtered.filter(|&(source, _)| source == original).map(|(_, dest)| dest);
+        let target = special.or(general).or(matched).unwrap_or(original);
         let Some(bits) = target.checked_add(map.terrain_mask).and_then(read::<u32>) else { return };
         if bits == 0 || !memory::writable(place, size_of::<usize>()) {
             return;
@@ -332,7 +361,7 @@ unsafe fn one_state(
             unsafe { tell_supply(base, map, game, province) };
         }
         let count = changed.len();
-        if overrides.is_some() {
+        if overrides.is_some() || filtered.is_some() {
             log::line(&format!("terrain: {count} provinces in state {id} changed"));
         } else {
             let word = wanted.name().filter(|_| general.is_some()).unwrap_or("its old terrain");

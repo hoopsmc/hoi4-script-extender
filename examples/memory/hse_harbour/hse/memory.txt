@@ -1,0 +1,3 @@
+memory 1
+# 1 admitted the fleet, 2 turned it away
+slot demo_harbour 2

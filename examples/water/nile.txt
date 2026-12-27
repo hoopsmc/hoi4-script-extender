@@ -1,0 +1,6 @@
+water 1
+# The Nile of the game's own map, from Lake Victoria to both mouths, with the Blue Nile.
+# Add `mouth nile 803 6011` to turn the two sea provinces off the delta as well.
+river nile 13177 to 803
+river nile 13177 to 6011
+river nile 13137 to 803

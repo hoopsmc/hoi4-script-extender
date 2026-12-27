@@ -37,6 +37,13 @@ fn every_place_fits_the_installed_game() {
         LoadLibraryExW(wide.as_ptr(), std::ptr::null_mut(), DONT_RESOLVE_DLL_REFERENCES) as usize
     };
     assert_ne!(base, 0);
+    // Both the outer loop and damage_building itself have to reach the same callback.
+    let damage = winmm::construction::BUILDS[0].1.damage.rva;
+    for call in [0x150e5d, 0x237e49, 0xdd748c, 0x114cccd, 0x15bd92b] {
+        assert_eq!(memory::read::<u8>(base + call), Some(0xe8));
+        let offset = memory::read::<i32>(base + call + 1).unwrap();
+        assert_eq!((call + 5).wrapping_add_signed(offset as isize), damage);
+    }
     let places = &battles::BUILDS[0].1;
     for table in places.land_tables {
         // "battle end" is entry 24 of both kinds of land battle.

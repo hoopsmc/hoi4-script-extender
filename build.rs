@@ -22,6 +22,15 @@ fn source_mark(general: bool) -> String {
     }
     take(std::env::var("HSE_NATIVE").unwrap_or_default().as_bytes());
     take(&[u8::from(general)]);
+    if std::env::var_os("CARGO_FEATURE_CAMERA").is_some() {
+        take(b"camera");
+    }
+    if std::env::var_os("CARGO_FEATURE_CAMPAIGN_MEMORY").is_some() {
+        take(b"campaign-memory");
+    }
+    if std::env::var_os("CARGO_FEATURE_SCENE").is_some() {
+        take(b"scene");
+    }
     format!("{mark:016x}")
 }
 

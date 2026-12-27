@@ -1,0 +1,22 @@
+on_actions = {
+    hse_on_camera_finished_demo_coast = {
+        effect = {
+            if = {
+                limit = { NOT = { has_country_flag = hse_coast_skipped } }
+                country_event = { id = hse_coast.1 }
+            }
+        }
+    }
+    hse_on_camera_finished_demo_north = {
+        effect = {
+            log = "HSE camera arrived in Venice"
+            if = {
+                limit = {
+                    hse_feature_time = yes
+                    NOT = { has_country_flag = hse_coast_skipped }
+                }
+                set_global_flag = hse_pause
+            }
+        }
+    }
+}

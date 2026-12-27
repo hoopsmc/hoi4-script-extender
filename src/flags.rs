@@ -8,6 +8,9 @@ use crate::memory::{read, read_into};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+const WIDE: usize = 0x30;
+const COMPACT: usize = 0x18;
+
 type TokenOfText = unsafe extern "system" fn(*mut i32, *const (*const u8, usize)) -> *mut i32;
 type TextOfToken = unsafe extern "system" fn(i32) -> usize;
 type Clear = unsafe extern "system" fn(usize, i32);
@@ -25,67 +28,103 @@ static NAMES: Mutex<Option<HashMap<i32, Option<Arc<str>>>>> = Mutex::new(None);
 
 /// The flags for the extender in one of the game's flag stores. `store` is its address or 0.
 pub fn ours(base: usize, build: &Build, store: usize) -> Vec<Flag> {
+    collect(base, build, store, false)
+}
+
+/// Only orders with an end date. The game saves the signed days remaining,
+/// decrements them and removes the entry at zero. Never invent our own clock.
+pub fn timed(base: usize, build: &Build) -> Vec<Flag> {
+    collect(base, build, global_store(base, build), true)
+}
+
+fn collect(base: usize, build: &Build, store: usize, timed_only: bool) -> Vec<Flag> {
     let mut found = Vec::new();
-    let (stride, value_offset) = (build.flag_stride, build.flag_value);
-    if !matches!((stride, value_offset), (0x18, 0x14) | (0x30, 0x28)) {
-        return found;
-    }
-    // Two pointers and two counts, read together. A thousand stores are read each hour.
-    let mut head = [0u64; 3];
-    if store == 0 || !read_into(store, &mut head) {
-        return found;
-    }
-    let count = (head[2] >> 32) as i32;
-    if !(1..=100_000).contains(&count) {
-        return found;
-    }
-    let mut entries = vec![0u8; stride * count as usize];
-    if head[1] == 0 || !read_into(head[1] as usize, &mut entries) {
-        return found;
-    }
+    let entries = Store::new(build, store).entries();
+    if entries.len() == 0 { return found; }
     let Ok(mut names) = NAMES.lock() else { return found };
     let names = names.get_or_insert_default();
-    for entry in entries.chunks_exact(stride) {
-        let token = i32::from_le_bytes([entry[8], entry[9], entry[10], entry[11]]);
+    for entry in entries {
+        if timed_only && entry.days <= 0 {
+            continue;
+        }
+        let token = entry.token;
         let name = names.entry(token).or_insert_with(|| {
             unsafe { text_of(base, build, token) }
                 .filter(|name| name.starts_with("hse_"))
                 .map(Arc::from)
         });
         if let Some(name) = name {
-            let value = i16::from_le_bytes([entry[value_offset], entry[value_offset + 1]]);
-            found.push(Flag { token, name: name.clone(), value });
+            found.push(Flag { token, name: name.clone(), value: entry.value });
         }
     }
     found
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::build_table::BUILDS;
+/// The vector header is unchanged. bb4c has shorter records and moves
+/// the timestamp, value and remaining days. All readers share this layout.
+#[derive(Clone, Copy)]
+pub(crate) struct Store {
+    address: usize,
+    stride: usize,
+}
 
-    #[test]
-    fn adjacent_flags_use_their_own_signed_values() {
-        for (stride, offset) in [(0x18, 0x14), (0x30, 0x28)] {
-            let build = Build { flag_stride: stride, flag_value: offset, ..BUILDS[0] };
-            let mut rows = vec![0xabu8; 3 * stride];
-            let mut names: HashMap<i32, Option<Arc<str>>> = HashMap::new();
-            for (i, row) in rows.chunks_exact_mut(stride).enumerate() {
-                let token = 497_000 + i as i32;
-                names.insert(token, Some(Arc::from(format!("hse_check_{i}"))));
-                row[8..12].copy_from_slice(&token.to_le_bytes());
-                row[offset..offset+2].copy_from_slice(&[-3i16, 5, 107][i].to_le_bytes());
-            }
-            let header = [0u64, rows.as_ptr() as u64, 3 << 32];
-            NAMES.lock().unwrap().get_or_insert_default().extend(names);
-            let got = ours(0, &build, header.as_ptr() as usize);
-            assert_eq!(got.iter().map(|f| f.value).collect::<Vec<_>>(), [-3, 5, 107]);
-            assert_eq!(got.iter().map(|f| f.name.as_ref()).collect::<Vec<_>>(),
-                       ["hse_check_0", "hse_check_1", "hse_check_2"]);
-            NAMES.lock().unwrap().as_mut().unwrap().retain(|k, _| !(497_000..497_003).contains(k));
-        }
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Entry {
+    pub token: i32,
+    pub stamp: i32,
+    pub value: i16,
+    pub days: i16,
+}
+
+impl Store {
+    pub(crate) fn new(build: &Build, address: usize) -> Self {
+        let stride = match (build.flag_stride, build.flag_value) {
+            (WIDE, 0x28) => WIDE,
+            (COMPACT, 0x14) => COMPACT,
+            _ => 0,
+        };
+        Self { address, stride }
     }
+
+    #[cfg(test)]
+    pub(crate) fn wide(address: usize) -> Self {
+        Self { address, stride: WIDE }
+    }
+
+    fn snapshot(self) -> Option<Vec<u8>> {
+        let mut head = [0u64; 3];
+        if self.address == 0 || self.stride == 0 || !read_into(self.address, &mut head) {
+            return None;
+        }
+        let count = (head[2] >> 32) as i32;
+        if !(1..=100_000).contains(&count) || head[1] == 0 {
+            return None;
+        }
+        let mut bytes = vec![0u8; count as usize * self.stride];
+        read_into(head[1] as usize, &mut bytes).then_some(bytes)
+    }
+
+    pub(crate) fn entries(self) -> impl ExactSizeIterator<Item = Entry> {
+        let bytes = self.snapshot().unwrap_or_default();
+        let stride = self.stride;
+        let (stamp, value) = if stride == COMPACT { (0x10, 0x14) } else { (0x18, 0x28) };
+        let count = bytes.len().checked_div(stride).unwrap_or(0);
+        (0..count).map(move |i| {
+            let row = &bytes[i * stride..][..stride];
+            Entry {
+                token: i32::from_le_bytes(row[8..12].try_into().unwrap()),
+                stamp: i32::from_le_bytes(row[stamp..stamp + 4].try_into().unwrap()),
+                value: i16::from_le_bytes([row[value], row[value + 1]]),
+                days: i16::from_le_bytes([row[value + 2], row[value + 3]]),
+            }
+        })
+    }
+}
+
+/// A scene can select an ordinary mod flag or sort its stops by flag value.
+#[cfg(feature = "scene")]
+pub(crate) fn tokens(build: &Build, store: usize) -> impl Iterator<Item=(i32,i16)> {
+    Store::new(build, store).entries().map(|e| (e.token, e.value))
 }
 
 /// The global flags for the extender.
@@ -139,4 +178,36 @@ pub fn text(object: usize) -> Option<String> {
         return None;
     }
     String::from_utf8(bytes).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::build_table::BUILDS;
+
+    #[test]
+    fn both_flag_layouts_keep_adjacent_records_distinct() {
+        for (size, stamp, value) in [(48, 24, 40), (24, 16, 20)] {
+            let build = Build { flag_stride: size, flag_value: value, ..BUILDS[0] };
+            let mut rows = vec![0xabu8; 3 * size];
+            for (i, row) in rows.chunks_mut(size).enumerate() {
+                row[8..12].copy_from_slice(&(7 + i as i32).to_le_bytes());
+                row[stamp..stamp + 4].copy_from_slice(&(45000000 + i as i32).to_le_bytes());
+                row[value..value + 2].copy_from_slice(&[-3i16, 5, 107][i].to_le_bytes());
+                row[value + 2..value + 4].copy_from_slice(&[0i16, 9, 2][i].to_le_bytes());
+            }
+            let header = [0u64, rows.as_ptr() as u64, 3 << 32];
+            let address = header.as_ptr() as usize;
+            let entries = Store::new(&build, address).entries().collect::<Vec<_>>();
+            assert_eq!(entries, [
+                Entry { token: 7, stamp: 45000000, value: -3, days: 0 },
+                Entry { token: 8, stamp: 45000001, value: 5, days: 9 },
+                Entry { token: 9, stamp: 45000002, value: 107, days: 2 },
+            ]);
+            #[cfg(feature = "scene")]
+            assert_eq!(tokens(&build, address).collect::<Vec<_>>(), [(7, -3), (8, 5), (9, 107)]);
+            let unknown = Build { flag_stride: 0, ..build };
+            assert_eq!(Store::new(&unknown, address).entries().len(), 0);
+        }
+    }
 }

@@ -1,0 +1,14 @@
+on_actions = {
+    hse_on_scene_enter_mail = {
+        effect = { log = "Air mail entered [FROM.GetName] for [ROOT.GetName]" }
+    }
+    hse_on_scene_step_mail = {
+        effect = { log = "Air mail reached [FROM.GetName]" }
+    }
+    hse_on_scene_finished_mail = {
+        effect = { log = "Air mail arrived" }
+    }
+    hse_on_scene_skipped_mail = {
+        effect = { hse_mail_remove = yes }
+    }
+}

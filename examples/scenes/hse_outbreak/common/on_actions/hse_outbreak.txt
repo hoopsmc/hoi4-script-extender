@@ -1,0 +1,14 @@
+on_actions = {
+    hse_on_scene_finished_outbreak = {
+        effect = {
+            log = "HSE outbreak scene finished"
+            country_event = { id = hse_outbreak.1 }
+        }
+    }
+    hse_on_scene_skipped_outbreak = {
+        effect = {
+            log = "HSE outbreak scene skipped"
+            country_event = { id = hse_outbreak.1 }
+        }
+    }
+}

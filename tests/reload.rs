@@ -2,10 +2,12 @@
 //! instead build new states and provinces on the very same map.
 #![cfg(all(windows, feature = "general"))]
 
+mod callback;
 mod world_stand;
 
+use callback::entry;
+
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
-use windows_sys::Win32::System::Memory::{MEM_COMMIT, PAGE_EXECUTE_READWRITE, VirtualAlloc};
 use winmm::build_table::Build;
 use winmm::{border, ground, hour, map, memory, world};
 use world_stand::*;
@@ -49,20 +51,6 @@ unsafe extern "system" fn load(saves: usize, which: usize, player: usize) -> u8 
 
 unsafe extern "system" fn paint(mask: usize, _: usize, _: usize, _: usize) -> usize {
     memory::read::<u8>(mask + 0x44).unwrap() as usize
-}
-
-// Both stand-ins have a whole 16-byte entry and use no data from the game.
-fn entry(target: usize) -> usize {
-    let mut code = vec![0x90; 16];
-    code.extend([0x48, 0xb8]);
-    code.extend(target.to_le_bytes());
-    code.extend([0xff, 0xe0]);
-    let page = unsafe {
-        VirtualAlloc(std::ptr::null(), 4096, MEM_COMMIT, PAGE_EXECUTE_READWRITE) as usize
-    };
-    assert_ne!(page, 0);
-    unsafe { std::ptr::copy_nonoverlapping(code.as_ptr(), page as *mut u8, code.len()) };
-    page
 }
 
 fn neighbour(other: i32) -> (usize, usize) {
@@ -228,14 +216,17 @@ fn two_loads_in_place_restore_access_borders_and_paint_before_the_next_hour() {
     put(mask, other);
     assert_eq!(restore(1), 1);
     assert_eq!(frame(), (1, [0, 1, 0, 0], [0, 0, 0x8200_0012, 0]));
+    // A private campaign leaves its changes on the map, then a shared game starts in the same run.
+    assert_eq!(restore(2), 1);
+    assert_eq!(frame().1, [1, 0, 4, 4]);
     world.share();
     assert_eq!(restore(2), 1);
-    assert_eq!(
-        frame(),
-        (0, [0, 1, 0, 0], [0, 0, 0x8200_0012, 0]),
-        "shared game"
-    );
+    let pictures = [0, 0, ground::GLOW_RED, ground::GLOW_BLUE];
+    // Access and borders are rules. They are taken back before the first shared hour, pictures stay.
+    assert_eq!(frame(), (1, [0, 1, 0, 0], pictures), "shared game before its first hour");
     assert_eq!(HOURS.load(SeqCst), 1, "loading ran an hourly subscriber");
+    world.tick();
+    assert_eq!(frame(), (0, [0, 1, 0, 0], [0, 0, ground::GLOW_RED, ground::GLOW_BLUE]));
     unsafe {
         ground::uninstall();
         border::uninstall();

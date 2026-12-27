@@ -1,0 +1,22 @@
+camera 1
+
+# Cross the Strait of Messina, follow the coast past Naples and rest in Rome.
+path demo_coast pause
+at 3013 1284
+hold 2500
+pan 3000 3042 1285
+pan 4000 3030 1341
+pan 4000 3006 1360
+hold 2000
+end
+
+# The event leaves us in Rome. Cut to Florence, then cross the Apennines.
+path demo_north pause
+at 3006 1360
+hold 1800
+cut 2982 1391
+hold 1400
+pan 2000 2982 1410
+pan 2400 2995 1428
+hold 2600
+end

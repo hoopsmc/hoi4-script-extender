@@ -1,6 +1,6 @@
 [package]
 name = "hoi4-script-extender"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 license = "MIT"
 description = "Optional script extender for Hearts of Iron IV on Windows"
@@ -16,6 +16,12 @@ crate-type = ["cdylib", "rlib"]
 # Without it the library only loads: triggers that answer "yes", insertions and native parts.
 default = ["general"]
 general = ["dep:minisign-verify"]
+# Experimental campaign camera. Keep the screen callback out of standard builds.
+camera = ["general", "windows-sys/Win32_UI_WindowsAndMessaging", "windows-sys/Win32_UI_Input_KeyboardAndMouse", "windows-sys/Win32_System_SystemInformation"]
+# A timed return and a temporary filter on the game's own foreground window.
+scene = ["camera", "windows-sys/Win32_UI_Shell", "windows-sys/Win32_Graphics_Gdi"]
+# A declared set of story choices can survive the end of a campaign.
+campaign-memory = ["general"]
 
 [dependencies]
 minisign-verify = { version = "0.2.5", optional = true }

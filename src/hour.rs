@@ -20,6 +20,8 @@ struct Hook {
     load: Option<usize>,
     screen: usize,
     pending: Option<Entry>,
+    /// The shared campaign whose map was put back to the game's own.
+    shared: Option<Campaign>,
     after: Vec<After>,
 }
 
@@ -58,7 +60,7 @@ pub unsafe fn install(base: usize, build: &Build) -> Result<(), String> {
         return Err("the hourly tick could not be hooked".into());
     }
     *hook = Some(Hook {
-        base, build: *build, original, load: None, screen: 0, pending: None, after: Vec::new(),
+        base, build: *build, original, load: None, screen: 0, pending: None, shared: None, after: Vec::new(),
     });
     drop(hook);
     log::line("hook: hourly tick");
@@ -127,7 +129,8 @@ unsafe extern "system" fn detour(a: usize, b: usize, c: usize, d: usize) -> usiz
     let now = unsafe { session(base, &build) };
     let single = single_player(now, base, &build);
     if !single && !REFUSED.swap(true, Ordering::SeqCst) {
-        log::line("Hourly gameplay features are off. File changes made at load time remain in effect.");
+        log::line("SHARED GAME: rules are off on this computer. Pictures use existing flags. \
+                   Trigger files keep the answers they had at launch.");
     }
     for after in after {
         unsafe { after(base, &build, single) };
@@ -188,7 +191,17 @@ fn snapshot(base: usize, build: &Build) -> Option<(Campaign, bool)> {
 /// different frames. Do not lose the old stripe list in between them.
 pub(crate) fn paint_campaign() -> Option<(Campaign, bool)> {
     let current = campaign()?;
-    HOOK.lock().ok()?.as_ref()?.pending.is_none().then_some(current)
+    // A shared game has no map to restore first, only pictures to draw.
+    (!current.1 || HOOK.lock().ok()?.as_ref()?.pending.is_none()).then_some(current)
+}
+
+/// A shared load can leave a private map pass pending indefinitely. The local
+/// cursor can still read flags once the exact shared campaign has been drawn.
+pub(crate) fn paint_source(campaign: Campaign) -> Option<(usize, Build)> {
+    let hooks = HOOK.lock().ok()?;
+    let h = hooks.as_ref()?;
+    let ready = h.pending.is_none() || h.shared == Some(campaign);
+    (ready && !loading() && !running()).then_some((h.base, h.build))
 }
 
 pub(crate) fn loading() -> bool {
@@ -219,7 +232,7 @@ fn observe_screen(hook: &mut Hook, now: &mut Campaign) {
 }
 
 /// Called only by the game's own load, paint and clock callbacks. Keep the
-/// request until a real single-player map exists. Never call subscribers here.
+/// request until a real map of the player's own exists. Never call subscribers here.
 fn reconcile(base: usize, build: &Build) {
     let Some((mut now, single)) = snapshot(base, build) else {
         if let Ok(mut slot) = HOOK.lock()
@@ -230,7 +243,7 @@ fn reconcile(base: usize, build: &Build) {
         return;
     };
     if !single {
-        return;
+        return shared(base, build, now);
     }
     let entry = {
         let Ok(mut slot) = HOOK.lock() else { return };
@@ -262,15 +275,40 @@ fn reconcile(base: usize, build: &Build) {
     }
     crate::world::forget_provinces();
     unsafe {
-        crate::map::after_load(base, build);
+        crate::map::after_load(base, build, true);
         crate::border::after_hour(base, build, true);
         crate::tunnel::after_hour(base, build, true);
-        crate::ground::after_load(base, build, now);
+        crate::ground::after_load(base, build, now, true);
     }
     log::line(match entry {
         Entry::Saved(_) => "load: map restored",
         Entry::New => "campaign: map restored",
     });
+}
+
+/// Takes back what an earlier campaign of this run changed on the map, once and before the first
+/// shared hour, and draws the pictures of the save. The pending request stays: a private campaign
+/// looks like this for a moment until its server is bound, and gets its own pass then.
+fn shared(base: usize, build: &Build, now: Campaign) {
+    let done = |h: &Hook| h.load.is_none() || h.shared == Some(now);
+    if now.states == 0 || HOOK.lock().ok().is_none_or(|h| h.as_ref().is_none_or(done))
+        || crate::world::states(base, build).is_empty()
+    {
+        return;
+    }
+    if let Ok(mut slot) = HOOK.lock() && let Some(h) = slot.as_mut() {
+        h.shared = Some(now);
+    }
+    crate::world::forget_provinces();
+    unsafe {
+        // A visual launch never installed these modules or changed a private map.
+        if !crate::stubs::pictures_only() {
+            crate::map::after_load(base, build, false);
+            crate::border::after_hour(base, build, false);
+            crate::tunnel::after_hour(base, build, false);
+        }
+        crate::ground::after_load(base, build, now, false);
+    }
 }
 
 /// The menu can go by without drawing a map. An existing file or UI callback
@@ -313,6 +351,8 @@ unsafe extern "system" fn load_game(controller: usize, save: usize, tag: usize) 
     if LOADING.swap(true, Ordering::SeqCst) {
         return unsafe { original(controller, save, tag) };
     }
+    #[cfg(feature = "scene")]
+    crate::camera::scene::on_load();
     let before = snapshot(base, &build).map(|(campaign, _)| campaign);
     // The game can paint during the load. Do not hold a lock across its call.
     let result = unsafe { original(controller, save, tag) };
@@ -325,7 +365,7 @@ unsafe extern "system" fn load_game(controller: usize, save: usize, tag: usize) 
         }
         reconcile(base, &build);
         if HOOK.lock().ok().is_some_and(|s| s.as_ref().is_some_and(|h| h.pending.is_some())) {
-            log::line("load: waiting for a local campaign map");
+            log::line("load: waiting for the map");
         }
     }
     LOADING.store(false, Ordering::SeqCst);
@@ -364,9 +404,10 @@ unsafe fn session_of(screen: usize, base: usize, build: &Build) -> usize {
     unsafe { std::mem::transmute::<usize, GetSession>(get)(screen) }
 }
 
-/// True only when this session is known to be single player.
+/// A visual launch never enables rules, even if a private session opens first.
 fn single_player(session: usize, base: usize, build: &Build) -> bool {
-    session != 0
+    !crate::stubs::pictures_only()
+        && session != 0
         && read::<usize>(session + build.session_server)
             .filter(|&server| server != 0)
             .and_then(read::<usize>)

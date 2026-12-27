@@ -1,0 +1,10 @@
+add_namespace = hse_outbreak
+
+country_event = {
+    id = hse_outbreak.1
+    title = hse_outbreak.1.t
+    desc = hse_outbreak.1.d
+    picture = GFX_report_event_generic_army
+    is_triggered_only = yes
+    option = { name = hse_outbreak.1.a }
+}

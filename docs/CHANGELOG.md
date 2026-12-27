@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.0
+
+Updated the Windows x64 build for Hearts of Iron IV 1.20.3.0.bb4c (9926). A different game build leaves the extender off.
+
+[Temporary event controls](../examples/event_controls/README.md) let an event hold a speed or prevent manual pausing for a limited number of game days. The two requests work independently. [Cursor light](CURSOR_LIGHT.md) adds a beam that follows the local pointer during a darkness event.
+
+In a shared game every player needs the same version of the extender and the same mods. Multiplayer is unverified. Changes to files as the game reads them may affect the checksum.
+
+An empty `hse-shared.txt` beside `hoi4.exe` selects experimental [visual mode](MULTIPLAYER.md) at startup. It leaves trigger files unchanged. `scripts/shared_check.py` lists places where a mod depends on extender rules. Joining players without the extender remains unverified.
+
+To disable the entire extender before a launch, place `hse-disabled.txt` beside `hoi4.exe`. Version 0.2.0 checks this marker before activating modules, file changes or updates.
+
+To update from 0.1.0 or 0.1.1, run the 0.2.0 setup program or replace `winmm.dll` with the one in the ZIP. Use the new setup program to remove 0.2.0 as well. Earlier installers do not recognize the new DLL.
+
+### Map changes
+
+- Raise and sink a prepared chain of empty states from a decision, event or focus reward. Each island keeps its stage in the save.
+- Build [Talvyr Shoal](LAND.md) locally or generate the effects and checks for your own map. Use the new trigger `hse_feature_land` to check support.
+- Start with a populated harbour and four adjoining states using `--country TLV`. A successful setback reopens the corresponding national focus.
+- A submerged province remains in the map. A ship cannot cross it. Keep inhabited states and permanent buildings outside the changing area.
+
+### Effects for modders
+
+- Send a wave of colour along a river or across a lake or sea. The [Nile example](../examples/water/nile.txt) follows both the White Nile and the Blue Nile.
+- Add a green or gold glow, send a wave through neighbouring states or let a tint spread over several days. The [light guide](LIGHT.md) lists the flags and shows how to clear them.
+- Set a seasonal snow line or show local fog, cloud, falling snow or ash. These effects change the picture and leave simulation weather alone.
+- The optional scene build follows a fixed or numbered path, carries a scripted model and returns the camera. A mod can react at each selected stop or each state boundary. Keep an ordinary event path for players without that feature.
+
 ## 0.1.1
 
 Supports the Hearts of Iron IV 1.20.3.0.bb4c (9926) Steam open beta on Windows x64. For 1.20.3.0.ffbb (02c5), use version 0.1.0.

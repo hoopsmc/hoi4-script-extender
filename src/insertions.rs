@@ -1,22 +1,22 @@
 //! Changes in files of the game without replacing them. A mod ships `hse/insertions/<any name>.txt`.
 //! While the game reads the file, whichever mod it comes from, the pieces of all active mods are put
 //! in, in the order of the mods. So two mods can change the same window. A piece that does not find
-//! its place is left out and named in the log.
+//! its place is left out and named in the log. A syntax error skips the whole insertion file.
 //!
 //! ```text
 //! file interface/alerts.gui
-//! in name = "alert_entry"
+//! in name = "global_alerticon_window"
 //! find
 //! 	spriteType = "GFX_global_alert_icons"
 //! replace
-//! 	spriteType = "GFX_my_alerts"
+//! 	spriteType = "GFX_global_alert_icons_no_backgrounds"
 //! end
 //! ```
 //!
 //! A line `optional` before it says that another mod may have made the same change already.
 //! `together` after `file` puts all pieces of this file in or none, as a shader needs it.
-//! `part name` gives the pieces after it a name. When one of them is lost, the trigger
-//! `hse_missing_name`, which the mod ships with "no", says yes. So the mod can tell its player.
+//! Part names are shared across mods. Use a prefix as in `part signal_alerts`. If a piece is lost,
+//! the trigger `hse_missing_signal_alerts`, which the mod ships with "no", says yes.
 //! `in` is optional and can come several times: each one is a line to go to first. In place of
 //! `replace` stand `before` and `after`, which keep what was found. `append` with its lines goes to
 //! the end of the file and needs no `find`.
@@ -25,19 +25,26 @@
 //!
 //! ```text
 //! file interface/alerts.gui
-//! of alert_entry
-//! move 20 0
-//! of alert_entry
+//! of global_alerticon_window
+//! of red_alert_glow
+//! move 4 3
+//! of global_alerticon_window
+//! of red_alert_glow
 //! set scale = 0.8
-//! of alert_entry
+//! of global_alerticon_window
 //! add
-//! 	iconType = { name = "my_icon" spriteType = "GFX_my_icon" }
+//! 	iconType = {
+//! 		name = "signal_stack"
+//! 		spriteType = "GFX_global_alert_stack"
+//! 		position = { x = -3 y = -2 }
+//! 		alwaystransparent = yes
+//! 	}
 //! end
 //! ```
 //!
-//! Several `of` lines lead from an element to one inside it. A part without a name, such as
-//! `background = { ... }`, is the last step by its key. Where another mod has no such element, `set`
-//! and `move` have nothing to do and nothing counts as missing. For `add` it does. `add` puts
+//! Repeat the `of` lines for each change. They lead from an element to one inside it.
+//! Use the key for an unnamed last step such as `background = { ... }`.
+//! If an element is absent, `set` and `move` skip it. Only `add` counts it as missing. `add` puts
 //! nothing in twice: a group with conflicting or partly repeated names is left out. A line that is
 //! exactly the same comes first. If there is none, spaces do not count, because mods format the game's
 //! files anew.
@@ -377,6 +384,21 @@ pub fn look(path: &str) {
     {
         mods.iter().for_each(|(folder, off)| read_mod(folder, off));
         let folders: Vec<PathBuf> = mods.into_iter().map(|(folder, _)| folder).collect();
+        #[cfg(feature = "general")]
+        crate::water::select(&folders);
+        if crate::stubs::pictures_only() {
+            return;
+        }
+        #[cfg(feature = "camera")]
+        crate::camera::select(&folders);
+        #[cfg(feature = "campaign-memory")]
+        crate::campaign_memory::select(&folders);
+        #[cfg(feature = "general")]
+        if let Ok(exe) = std::env::current_exe()
+            && let Some(game) = exe.parent()
+        {
+            crate::land::select(game, &folders);
+        }
         if let Some(user) = Path::new(path).parent() {
             crate::native::start(user, &folders);
         }
@@ -386,6 +408,12 @@ pub fn look(path: &str) {
 /// The same suffix may occur in another application's data or under a different game folder.
 /// Only inspect roots after a suffix match, since this runs on every file opened by the game.
 fn matches_file(path: &str, piece: &Piece) -> bool {
+    // A visual launch excludes scripts, including any new target added in the future.
+    if crate::stubs::pictures_only()
+        && !["\\interface\\", "\\gfx\\", "\\localisation\\"].iter().any(|f| piece.file.starts_with(f))
+    {
+        return false;
+    }
     if !path.ends_with(&piece.file) && path != &piece.file[1..] {
         return false;
     }

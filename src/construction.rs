@@ -24,7 +24,7 @@ pub struct Places {
     pub building_location: usize,
     pub location_is_province: usize,
     pub location_number: usize,
-    /// damage(building, &done, amount, ..), six arguments.
+    /// One level of damage. The script effect also calls this directly.
     pub damage: Code,
     pub damage_length: usize,
     /// Whole working levels, and the health of the one that is being damaged.
@@ -47,7 +47,6 @@ pub const BUILDS: &[(&str, Places)] = &[(
         building_location: 0x1d8,
         location_is_province: 0x68,
         location_number: 0x6c,
-        // The script effect and the outer damage loop both call this per-level function.
         damage: code(0xdd74d0, 0x1dc2_5182_3045_f9db),
         damage_length: 14,
         whole_levels: 0x42,

@@ -1,0 +1,8 @@
+﻿l_english:
+ hse_outbreak:0 "The Night Train"
+ hse_outbreak_desc:0 "A train from Berlin has missed its last two stops. Paris has received a message from the driver."
+ hse_outbreak_trace:0 "Trace the night train"
+ hse_outbreak_trace_desc:0 "Follow the route from Berlin to Paris. Press Escape to go straight to the report."
+ hse_outbreak.1.t:0 "The platform is empty"
+ hse_outbreak.1.d:0 "The driver reported a fever in the last carriage shortly after leaving Berlin. At dawn the train rolled into Paris, where soldiers had cleared the platform. Every door was open by the time the wheels stopped."
+ hse_outbreak.1.a:0 "Get the passenger list."

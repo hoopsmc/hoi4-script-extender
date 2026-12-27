@@ -1,0 +1,1 @@
+hse_feature_ground_pulse = { hidden_trigger = { always = no } }

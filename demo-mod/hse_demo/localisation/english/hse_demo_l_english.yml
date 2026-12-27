@@ -10,3 +10,7 @@
  hse_demo.2.t:0 "Province Taken"
  hse_demo.2.d:0 "[hse_demo_taker.GetName] took a province from [hse_demo_loser.GetName] in [hse_demo_state.GetName].\n\nThe engine sent this moment to the script. Plain modding has no such event."
  hse_demo.ok:0 "Good"
+ hse_demo_nile_blood:0 "The Nile turns to blood"
+ hse_demo_nile_blood_desc:0 "The river turns red from the south to the sea in 12 seconds. Look at Egypt."
+ hse_demo_nile_clean:0 "The water clears"
+ hse_demo_nile_clean_desc:0 "Clean water comes from the south, the same way."

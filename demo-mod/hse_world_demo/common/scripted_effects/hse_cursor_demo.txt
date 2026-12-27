@@ -1,0 +1,53 @@
+# Call in country scope on a disposable campaign. These effects own the
+# cursor flags in this demo. All requests expire even without the extender.
+hse_cursor_demo_clear = {
+    clr_global_flag = hse_cursor_light
+    clr_global_flag = hse_cursor_fade_ms
+    clr_global_flag = hse_cursor_softness
+    clr_country_flag = hse_cursor_light
+    clr_country_flag = hse_cursor_light_dark
+    clr_country_flag = hse_cursor_red
+    clr_country_flag = hse_cursor_green
+    clr_country_flag = hse_cursor_blue
+    clr_country_flag = hse_cursor_softness
+    clr_country_flag = hse_cursor_fade_ms
+    64 = {
+        if = {
+            limit = { has_state_flag = hse_cursor_demo_owns_dark }
+            clr_state_flag = hse_ground_dark
+            clr_state_flag = hse_cursor_demo_owns_dark
+        }
+    }
+}
+
+# The same request reaches every player. Each sees their own pointer.
+hse_cursor_demo_world = {
+    hse_cursor_demo_clear = yes
+    set_global_flag = { flag = hse_cursor_softness value = 65 days = 7 }
+    set_global_flag = { flag = hse_cursor_fade_ms value = 600 days = 7 }
+    set_global_flag = { flag = hse_cursor_light value = 210 days = 7 }
+}
+
+# A cooler, smaller beam for the country receiving the event.
+hse_cursor_demo_country = {
+    hse_cursor_demo_clear = yes
+    set_country_flag = { flag = hse_cursor_red value = 110 days = 7 }
+    set_country_flag = { flag = hse_cursor_green value = 195 days = 7 }
+    set_country_flag = { flag = hse_cursor_blue value = 255 days = 7 }
+    set_country_flag = { flag = hse_cursor_softness value = 40 days = 7 }
+    set_country_flag = { flag = hse_cursor_fade_ms value = 450 days = 7 }
+    set_country_flag = { flag = hse_cursor_light value = 140 days = 7 }
+}
+
+# State 64 is an example on the original map. Preserve any pre-existing dark flag.
+hse_cursor_demo_dark = {
+    hse_cursor_demo_clear = yes
+    64 = {
+        if = {
+            limit = { NOT = { has_state_flag = hse_ground_dark } }
+            set_state_flag = { flag = hse_cursor_demo_owns_dark days = 7 }
+            set_state_flag = { flag = hse_ground_dark value = 90 days = 7 }
+        }
+    }
+    set_country_flag = { flag = hse_cursor_light_dark value = 130 days = 7 }
+}

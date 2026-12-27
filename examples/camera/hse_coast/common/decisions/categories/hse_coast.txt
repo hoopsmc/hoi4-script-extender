@@ -1,0 +1,5 @@
+hse_coast = {
+    icon = GFX_decision_category_generic_prospect_for_resources
+    allowed = { always = yes }
+    visible = { is_ai = no hse_feature_camera = yes }
+}

@@ -13,7 +13,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 def release_sources():
     # Keep local experiments and generated map files out of the public package.
     tracked = subprocess.check_output(
-        ["git", "ls-files", "-z", "--", "demo-mod", "docs"], cwd=ROOT
+        ["git", "ls-files", "-z", "--", "demo-mod", "docs", "examples/talvyr",
+         "scripts/land.py", "scripts/land_demo.py", "scripts/talvyr_country.py",
+         "examples/waves", "scripts/waves.py", "scripts/zoom.py", "scripts/shared_check.py",
+         "examples/water", "scripts/water.py",
+         "examples/object", "examples/scenes", "scripts/scenes.py", "examples/camera",
+         "examples/event_controls"], cwd=ROOT
     )
     for raw in tracked.split(b"\0"):
         if raw:

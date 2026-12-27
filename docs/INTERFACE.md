@@ -18,6 +18,8 @@ Several mods can listen for the same moment. For file edits the extender orders 
 
 The game reads the feature answers at startup. Saves can still depend on modded map data and scripts. Flags survive removal of the extender and can reactivate when you reinstall it.
 
+[Land in stages](LAND.md) uses a separate `hse/land.txt` declaration. Its generator includes the feature stubs, saved stage, safety checks and the effects to use in events, decisions or focus rewards.
+
 ## Updates
 
 Automatic updates are off in this build. Link players to the release. Replace the DLL only while the game is closed. The future update path checks the signature and the version inside the DLL, then stages the replacement for the next start. Delivery through the Workshop has not been verified.

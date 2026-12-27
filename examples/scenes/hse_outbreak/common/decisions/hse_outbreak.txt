@@ -1,0 +1,14 @@
+hse_outbreak = {
+    hse_outbreak_trace = {
+        icon = generic_construction
+        cost = 0
+        complete_effect = {
+            if = {
+                limit = { is_ai = no hse_feature_scene = yes }
+                set_country_flag = hse_scene_play_outbreak
+            }
+            else = { country_event = { id = hse_outbreak.1 } }
+        }
+        ai_will_do = { factor = 0 }
+    }
+}

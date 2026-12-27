@@ -60,6 +60,26 @@ fn a_flag_colours_a_state_and_the_games_colours_come_back() {
     world.tick();
     assert_eq!(paint(), (1, [0, 0, 0, 0x4000_00ff]), "the game's last colour is back");
 
+    flags.set(&["hse_ground_glow_gold", "hse_ground_burned"]);
+    world.tick();
+    assert_eq!(paint().1, [0, 0, ground::GLOW_GOLD, ground::GLOW_GOLD]);
+    flags.set(&["hse_ground_glow_gold", "hse_ground_glow_blue"]);
+    world.tick();
+    assert_eq!(paint().1[2], ground::GLOW_GOLD);
+    flags.set(&["hse_ground_glow_green", "hse_ground_glow_gold"]);
+    world.tick();
+    assert_eq!(paint().1, [0, 0, ground::GLOW_GREEN, ground::GLOW_GREEN],
+        "green's fallback is not the snow-only marker, even over an existing stripe");
+    flags.set(&["hse_ground_glow_green", "hse_ground_glow_red"]);
+    world.tick();
+    assert_eq!(paint().1[2], ground::GLOW_RED);
+    flags.set(&["hse_ground_glow_red", "hse_ground_pulse_blue"]);
+    world.tick();
+    assert_eq!(paint().1[2], ground::GLOW_BLUE);
+    flags.set(&[]);
+    world.tick();
+    assert_eq!(paint().1, [0, 0, 0, 0x4000_00ff]);
+
     // A load can paint while paused, before our first hourly callback in the new campaign.
     flags.set(&["hse_ground_glow_red"]);
     world.tick();
@@ -87,6 +107,26 @@ fn a_flag_colours_a_state_and_the_games_colours_come_back() {
     put(mask, colours);
     put(colours, old);
     assert_eq!(paint().1, old, "a replaced list waits for the next hour");
+
+    world.share();
+    winmm::stubs::only_pictures();
+    for (flag, colour) in [
+        ("hse_ground_burned", ground::BURNED),
+        ("hse_ground_glow_green", ground::GLOW_GREEN),
+        ("hse_ground_frost", ground::FROST),
+        ("hse_ground_dark", ground::DARK),
+        ("hse_ground_glow_gold", ground::GLOW_GOLD),
+    ] {
+        flags.set(&[flag]);
+        let entries = memory::read::<usize>(flags.store + 8).unwrap();
+        let before = memory::read::<[u8; 48]>(entries).unwrap();
+        world.tick();
+        assert_eq!(paint().1, [0, 0, colour, colour], "{flag} in a shared campaign");
+        assert_eq!(memory::read::<[u8; 48]>(entries), Some(before), "unchanged request");
+    }
+    flags.set(&[]);
+    world.tick();
+    assert_eq!(paint().1, old, "the native stripes return in a shared campaign");
 
     unsafe { ground::uninstall() };
     assert_eq!(memory::read::<[u8; 15]>(page).unwrap(), real);

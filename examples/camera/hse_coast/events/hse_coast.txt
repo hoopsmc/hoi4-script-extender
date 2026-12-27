@@ -1,0 +1,11 @@
+add_namespace = hse_coast
+
+country_event = {
+    id = hse_coast.1
+    hidden = yes
+    is_triggered_only = yes
+    immediate = {
+        log = "HSE camera interlude in Rome"
+        set_country_flag = hse_camera_play_demo_north
+    }
+}

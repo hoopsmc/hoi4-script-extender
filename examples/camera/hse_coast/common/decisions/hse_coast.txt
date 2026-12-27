@@ -1,0 +1,19 @@
+hse_coast = {
+    hse_coast_follow = {
+        icon = generic_naval
+        cost = 0
+        complete_effect = { hse_coast_play = yes }
+        ai_will_do = { factor = 0 }
+    }
+    hse_coast_skip = {
+        icon = generic_construction
+        cost = 0
+        complete_effect = {
+            clr_country_flag = hse_camera_play_demo_coast
+            clr_country_flag = hse_camera_play_demo_north
+            set_country_flag = hse_coast_skipped
+            set_global_flag = hse_camera_stop
+        }
+        ai_will_do = { factor = 0 }
+    }
+}

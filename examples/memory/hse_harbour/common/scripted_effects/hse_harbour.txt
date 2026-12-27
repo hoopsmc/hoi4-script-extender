@@ -1,0 +1,28 @@
+# Ask only once. The result belongs to this save even if the player changes the record later.
+hse_harbour_read = {
+    if = {
+        limit = {
+            hse_feature_campaign_memory = yes
+            NOT = { has_country_flag = hse_harbour_read }
+        }
+        set_country_flag = hse_harbour_pending
+        set_country_flag = hse_recall_demo_harbour
+    }
+}
+
+hse_harbour_admit = {
+    set_country_flag = hse_harbour_pending
+    clr_country_flag = hse_harbour_erased
+    set_country_flag = { flag = hse_remember_demo_harbour value = 1 }
+}
+
+hse_harbour_refuse = {
+    set_country_flag = hse_harbour_pending
+    clr_country_flag = hse_harbour_erased
+    set_country_flag = { flag = hse_remember_demo_harbour value = 2 }
+}
+
+hse_harbour_erase = {
+    set_country_flag = hse_harbour_pending
+    set_country_flag = hse_forget_demo_harbour
+}

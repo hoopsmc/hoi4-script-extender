@@ -1,0 +1,7 @@
+l_english:
+ hse_talvyr:0 "Talvyr Shoal"
+ hse_talvyr_desc:0 "West Reach rises first, followed by Long Ridge and East Hook. The sea returns in reverse order. Advance the clock after each decision."
+ hse_talvyr_rise:0 "Raise the next stretch of land"
+ hse_talvyr_rise_desc:0 "One stretch of the shoal will surface east of the Azores."
+ hse_talvyr_sink:0 "Let the sea reclaim one stretch"
+ hse_talvyr_sink_desc:0 "The outermost stretch must be empty and under Portuguese control. Troops, people, resources or buildings will stop it from sinking."

@@ -1,4 +1,4 @@
-version="0.1.1"
+version="0.2.0"
 name="HOI4 Script Extender Rules Demo"
 path="mod/hse_rules_demo"
 tags={ "Utilities" }

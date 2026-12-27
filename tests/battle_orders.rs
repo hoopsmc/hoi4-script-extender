@@ -135,9 +135,18 @@ fn flags_change_the_divisions_of_running_battles_once() {
     tick();
     assert_eq!((value(theirs, 0x3e8), value(reserve, 0x3e8), value(mine, 0x3e8)), (0, 0, 200));
 
-    unsafe { put(me + 0x230, store(&[("hse_battle_retreat", 1)])) };
+    // Both sides have organisation again. Only the country giving the order
+    // loses it, and its divisions can recover on the very next hour.
+    unsafe {
+        put(theirs + 0x3e8, 250i64);
+        put(me + 0x230, store(&[("hse_battle_retreat", 1)]));
+    }
     tick();
     assert_eq!((value(mine, 0x3e8), value(resting, 0x3e8)), (0, 300));
+    assert_eq!((value(mine, 0x3e0), value(theirs, 0x3e8)), (450, 250));
+    unsafe { put(mine + 0x3e8, 15i64) };
+    tick();
+    assert_eq!(value(mine, 0x3e8), 15, "retreat consumes the flag once");
 
     unsafe { battle_orders::uninstall() };
     unsafe { hour::uninstall() };

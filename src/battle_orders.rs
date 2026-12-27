@@ -1,7 +1,7 @@
 //! Orders into running land battles, given by a country flag and carried out once:
 //!
-//! - `hse_battle_retreat`: the fighting divisions of this country lose all organisation, so that the
-//!   game itself makes them give up their battles
+//! - `hse_battle_retreat`: the fighting divisions of this country lose all organisation.
+//!   The game resolves combat. An attacker can stop attacking without leaving its province.
 //! - `hse_battle_win`: the divisions that fight against them lose all organisation
 //! - `hse_battle_strength`, value in percent: added to the strength of its fighting divisions
 //! - `hse_battle_organisation`, value in percent: added to their organisation
@@ -192,16 +192,14 @@ impl Game<'_> {
 
     /// Adds `percent` of the maximum to a value of the division, which stays from `least` to the
     /// maximum.
-    fn add(&self, division: usize, field: usize, maximum: usize, percent: i64, least: i64) -> bool {
+    fn add(&self, division: usize, field: usize, maximum: usize, percent: i64, least: i64) {
         let stats = read::<usize>(division + self.places.division_stats).unwrap_or(0);
         let max = read::<i64>(stats + maximum).filter(|&max| stats != 0 && max > least);
-        let (Some(max), Some(now)) = (max, read::<i64>(division + field)) else { return false };
+        let (Some(max), Some(now)) = (max, read::<i64>(division + field)) else { return };
         let new = now.saturating_add(max.saturating_mul(percent) / 100).clamp(least, max);
-        if new == now || !memory::writable(division + field, size_of::<i64>()) {
-            return false;
+        if memory::writable(division + field, size_of::<i64>()) {
+            unsafe { ((division + field) as *mut i64).write_unaligned(new) };
         }
-        unsafe { ((division + field) as *mut i64).write_unaligned(new) };
-        read::<i64>(division + field) == Some(new)
     }
 
     /// Takes all organisation. The division was just read, so the place is there.
@@ -263,16 +261,15 @@ unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
         }
         let mut fighting = world.divisions(country);
         fighting.retain(|&division| !world.battles(division).is_empty());
-        let (mut strength, mut organisation) = (0usize, 0usize);
         for &division in &fighting {
             if order.strength != 0 {
                 // Never down to nothing: the game removes such a division by its own rules only.
                 let percent = order.strength.into();
-                strength += usize::from(world.add(division, places.strength, places.stats_strength, percent, 1));
+                world.add(division, places.strength, places.stats_strength, percent, 1);
             }
             if order.organisation != 0 {
                 let percent = order.organisation.into();
-                organisation += usize::from(world.add(division, places.organisation, places.stats_organisation, percent, 0));
+                world.add(division, places.organisation, places.stats_organisation, percent, 0);
             }
         }
         // Two mods may give opposite commands in one hour. Consume both
@@ -285,15 +282,11 @@ unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
         if order.win {
             enemies.extend(world.enemies(&fighting));
         }
-        if LOGGED.fetch_add(1, Ordering::SeqCst) < MOST_LOGGED {
-            let mut line = format!("battles: order for {} fighting divisions", fighting.len());
-            if order.strength != 0 || order.organisation != 0 {
-                line.push_str(&format!(", strength changed {strength}, organisation changed {organisation}"));
-            }
-            log::line(&line);
-        }
+        let report = LOGGED.fetch_add(1, Ordering::SeqCst) < MOST_LOGGED;
         if order.retreat {
-            retreating.extend(fighting);
+            retreating.push((fighting, report));
+        } else if report {
+            log::line(&format!("battles: order for {} fighting divisions", fighting.len()));
         }
         for token in tokens {
             unsafe { flags::clear(base, build, store, token) };
@@ -310,7 +303,26 @@ unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
             }
         }
     }
-    for division in retreating {
-        world.tire(division);
+    for (fighting, report) in retreating {
+        let mut changed = 0;
+        let mut zero = 0;
+        for &division in &fighting {
+            let field = division + places.organisation;
+            let had_org = report && read::<i64>(field).is_some_and(|org| org > 0);
+            world.tire(division);
+            if report && read::<i64>(field) == Some(0) {
+                zero += 1;
+                if had_org {
+                    changed += 1;
+                }
+            }
+        }
+        if report {
+            log::line(&format!(
+                "battles: order for {} fighting divisions, hse_battle_retreat: \
+                 {changed} dropped to zero organisation, {zero} at zero",
+                fighting.len()
+            ));
+        }
     }
 }

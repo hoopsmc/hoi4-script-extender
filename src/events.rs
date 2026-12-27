@@ -102,8 +102,33 @@ struct Scope([u8; 0x400]);
 
 pub unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
     let notes = NOTES.lock().map(|mut notes| std::mem::take(&mut *notes)).unwrap_or_default();
+    if !single_player || notes.is_empty() {
+        return;
+    }
+    unsafe { dispatch(base, build, notes) };
+}
+
+/// A state crossing or the final handback can happen in a manual pause.
+/// Dispatch only this one action, leaving the hourly queue untouched.
+#[cfg(feature = "scene")]
+pub(crate) unsafe fn scene_result(
+    base: usize, build: &Build, campaign: hour::Campaign, country: i32, name: String, state: Option<i32>,
+) {
+    if country <= 0 || hour::running() || hour::paint_campaign() != Some((campaign, true)) {
+        return;
+    }
+    let mut chain = vec![Who::Country(country)];
+    if let Some(id) = state {
+        if id <= 0 { return; }
+        chain.push(Who::State(id));
+    }
+    let note = Note { name, chain, campaign };
+    unsafe { dispatch(base, build, vec![note]) };
+}
+
+unsafe fn dispatch(base: usize, build: &Build, notes: Vec<Note>) {
     let database = read::<usize>(base + build.on_action_database).unwrap_or(0);
-    if !single_player || notes.is_empty() || database == 0 {
+    if database == 0 {
         return;
     }
     let Some((campaign, true)) = hour::campaign() else { return };

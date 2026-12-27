@@ -181,9 +181,11 @@ Each picture is a recording of the running game. The line below the text is the 
 </table>
 
 > [!IMPORTANT]
-> **Open beta 1.20.3.** Version 0.1.1 runs on Windows x64 with the Hearts of Iron IV **1.20.3.0.bb4c (9926)** Steam open beta. Other builds leave the extensions off. Back up your saves first.
+> **Open beta 1.20.3.** Version 0.2.0 runs on Windows x64 with the Hearts of Iron IV **1.20.3.0.bb4c (9926)** Steam open beta. Other builds leave the extensions off. Back up your saves first.
 
-In a shared game every player needs the same version of the extender and the same mods. This is new and not tested yet, and in 0.1.1 the effects pause in shared games. Changes to files as the game reads them may affect the checksum.
+In a shared game every player needs the same version of the extender and the same mods. Multiplayer is unverified. Changes to files as the game reads them may affect the checksum.
+
+In 0.2.0 shared games disable rules and films. [Visual mode](docs/MULTIPLAYER.md) leaves trigger files unchanged and displays local map effects from existing flags. Joining a player without the extender and staying in sync remain unverified.
 
 ## A mod in ten lines
 
@@ -214,7 +216,11 @@ To remove it, close the game and uninstall **HOI4 Script Extender** from Install
 > [!NOTE]
 > An existing save can keep flags, orders, territory changes and the results of effects. Removing the extender cannot undo those results. Keep the mods and map the save needs, or return to a backup.
 
+To turn off the whole extender for a launch, close the game and put an empty `hse-disabled.txt` beside `hoi4.exe`. Remove that marker to turn it on again. Versions 0.1.0 and 0.1.1 ignore the marker.
+
 ## For mod authors
+
+Build [a rising island](docs/LAND.md), [spread a light or set local snow](docs/LIGHT.md), or follow [a camera route](examples/scenes/README.md) with [a moving model](examples/object/README.md).
 
 To mark the two German states in the picture at the top, copy `hse_present.txt` and `hse_feature_ground.txt` from [the world demo](demo-mod/hse_world_demo/common/scripted_triggers/) into your unpacked mod's `common/scripted_triggers/`. Keep the files unchanged. Put this in an event option and let one game hour pass.
 
@@ -249,8 +255,11 @@ On Windows with Rust, the Visual Studio build tools and Python 3, run these comm
 ```powershell
 cargo build --release --locked `
   --examples
-cargo build --release --locked
-cargo test --release --locked
+cargo build --release --locked --features scene
+$previousProfile = $env:HSE_TEST_PROFILE
+$env:HSE_TEST_PROFILE = "$PWD\target\release"
+cargo test --release --locked --features scene --target-dir target/tests
+$env:HSE_TEST_PROFILE = $previousProfile
 python scripts/abilities.py `
   --check
 cargo test --release --locked `

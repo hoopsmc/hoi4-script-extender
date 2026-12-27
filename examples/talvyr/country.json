@@ -1,0 +1,13 @@
+{
+  "islands": [
+    {
+      "name": "talvyr",
+      "owner": "TLV",
+      "permanent": true,
+      "bounds": [2428, 1244, 2507, 1289],
+      "quiet": [2428, 1244, 2507, 1289],
+      "anchor": [2457, 1267],
+      "states": [1083, 1084, 1085, 1086]
+    }
+  ]
+}

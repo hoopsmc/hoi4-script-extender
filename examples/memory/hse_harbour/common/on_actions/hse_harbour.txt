@@ -1,0 +1,47 @@
+on_actions = {
+    hse_on_recall_demo_harbour_empty = {
+        effect = {
+            clr_country_flag = hse_harbour_pending
+            clr_country_flag = hse_harbour_failed
+            set_country_flag = hse_harbour_read
+            set_country_flag = hse_harbour_empty
+        }
+    }
+    hse_on_recall_demo_harbour_1 = {
+        effect = {
+            clr_country_flag = hse_harbour_pending
+            clr_country_flag = hse_harbour_failed
+            set_country_flag = hse_harbour_read
+            set_country_flag = hse_harbour_admitted
+        }
+    }
+    hse_on_recall_demo_harbour_2 = {
+        effect = {
+            clr_country_flag = hse_harbour_pending
+            clr_country_flag = hse_harbour_failed
+            set_country_flag = hse_harbour_read
+            set_country_flag = hse_harbour_refused
+        }
+    }
+    hse_on_remember_demo_harbour = {
+        effect = {
+            clr_country_flag = hse_harbour_pending
+            clr_country_flag = hse_harbour_failed
+            set_country_flag = hse_harbour_written
+        }
+    }
+    hse_on_forget_demo_harbour = {
+        effect = {
+            clr_country_flag = hse_harbour_pending
+            clr_country_flag = hse_harbour_failed
+            clr_country_flag = hse_harbour_written
+            set_country_flag = hse_harbour_erased
+        }
+    }
+    hse_on_memory_demo_harbour_unavailable = {
+        effect = {
+            clr_country_flag = hse_harbour_pending
+            set_country_flag = hse_harbour_failed
+        }
+    }
+}

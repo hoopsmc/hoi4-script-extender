@@ -1,0 +1,6 @@
+scenes 1
+scene outbreak
+at 3007 1568 1.2 4000 64
+at 2842 1495 1.6 5000 16
+return 3000
+end
