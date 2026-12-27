@@ -21,6 +21,7 @@
 
 <p align="center">
   <a href="https://github.com/hoopsmc/hoi4-script-extender/releases/latest">Download</a> ·
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3864353188">Also on Steam</a> ·
   <a href="#what-a-mod-can-do">What a mod can do</a> ·
   <a href="#a-mod-in-ten-lines">Example</a> ·
   <a href="#install-and-remove">Install</a> ·
