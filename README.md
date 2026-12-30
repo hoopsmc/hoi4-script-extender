@@ -38,7 +38,8 @@
 Only [install the extender](#install-and-remove) if your mod requires it. To use it in your own mod, start with the [ten-line example](#a-mod-in-ten-lines).
 
 <p align="center">
-  <a href="docs/images/brandenburg-and-saxony.png"><img src="docs/images/banner.webp" width="100%" alt="HOI4 Script Extender: a red glow around Berlin and a blue glow around Dresden in the game"></a>
+  <a href="docs/images/zin-volcano.png"><img src="docs/images/zin-volcano.png" width="100%" alt="A glowing volcanic crater beside a walled town in ZIN"></a><br>
+  <em>Visual example from ZIN</em>
 </p>
 
 ## What a mod can do
