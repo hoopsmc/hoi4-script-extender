@@ -5,36 +5,37 @@
 <h1 align="center">HOI4 Script Extender</h1>
 
 <p align="center">
-  <a href="https://hoi4factory.app"><img src="https://hoi4factory.app/img/workshop/cards/website.gif" width="100%" alt="HOI4 Factory website · Tools, downloads and tutorials"></a>
-</p>
-
-<p align="center">
-  <a href="https://hoi4factory.app/wiki/tools/script-extender"><b>Script Extender guide</b></a> · <a href="https://hoi4factory.app/wiki/tools">All guides</a> · <a href="#hoi4-factory-tools">Compare</a>
-</p>
-
-<p align="center">
   Lets <em>Hearts of Iron IV</em> mods react to battles, close borders and change the ground with ordinary script.<br>
   <b>Needs Windows and the Hearts of Iron IV 1.20.3 open beta on Steam.</b>
 </p>
 
 <p align="center">
+  <a href="https://hoi4factory.app"><img src="https://hoi4factory.app/img/workshop/cards/website.gif" width="100%" alt="HOI4 Factory website · Tools, downloads and tutorials"></a>
+</p>
+
+<p align="center">
+  <a href="https://hoi4factory.app/wiki/tools/script-extender"><b>Script Extender guide</b></a> · <a href="https://hoi4factory.app/wiki/tools">All guides</a> · <a href="#hoi4-factory-tools">Tools</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/hoopsmc/hoi4-script-extender/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/hoopsmc/hoi4-script-extender?label=Download&logo=github&color=2ea44f"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hoopsmc/hoi4-script-extender"></a>
-  <a href="https://discord.gg/rAXesGcT2t"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-7289da?logo=discord&logoColor=white"></a>
   <a href="https://www.youtube.com/@ChaosRedux"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Chaos%20Redux-ff0000?logo=youtube&logoColor=white"></a>
   <a href="https://ko-fi.com/hoopsmccann"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support%20the%20Project-ff5e5b?logo=kofi&logoColor=white"></a>
-  <a href="https://github.com/hoopsmc/hoi4-script-extender/issues"><img alt="Issues" src="https://img.shields.io/badge/Bugs%20%26%20Ideas-Issues-24292f?logo=github&logoColor=white"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/hoopsmc/hoi4-script-extender/releases/latest">Download</a> ·
-  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3864353188">Also on Steam</a> ·
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3864353188">Steam</a> ·
   <a href="#what-a-mod-can-do">What a mod can do</a> ·
   <a href="#a-mod-in-ten-lines">Example</a> ·
   <a href="#install-and-remove">Install</a> ·
   <a href="docs/ABILITIES.md">Abilities</a> ·
-  <a href="docs/CHANGELOG.md">Changelog</a>
+  <a href="docs/CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/hoopsmc/hoi4-script-extender/issues">Issues</a>
 </p>
+
+Only [install the extender](#install-and-remove) if your mod requires it. To use it in your own mod, start with the [ten-line example](#a-mod-in-ten-lines).
 
 <p align="center">
   <a href="docs/images/brandenburg-and-saxony.png"><img src="docs/images/banner.webp" width="100%" alt="HOI4 Script Extender: a red glow around Berlin and a blue glow around Dresden in the game"></a>
@@ -42,9 +43,7 @@
 
 ## What a mod can do
 
-[![Frost spreads south through Italy in Hearts of Iron IV](https://hoi4factory.app/img/workshop/extender-frost.gif)](https://hoi4factory.app/blog/hoi4-script-extender/loop-frost.mp4)
-
-[Watch winter reach Rome](https://hoi4factory.app/blog/hoi4-script-extender/loop-frost.mp4). The mod sets `hse_ground_frost` one state at a time. Each recording below pairs the result in Hearts of Iron IV with the script behind it.
+Each example pairs the result in the game with the script behind it.
 
 <table>
   <tr>
@@ -61,7 +60,7 @@
   <tr>
     <td>
       <a href="docs/images/war.webp"><img src="docs/images/war.webp" width="312" align="left" alt="In Ethiopia states glow red as battles start, and one turns to ash when its battle is won"></a>
-      <b>Let the land answer to the war</b><br>
+      <b>Mark active battles on the map</b><br>
       New on-actions report every battle. Here a state in Ethiopia glows red when a battle starts in it and turns to ash when the battle is won.
       <br clear="all"><pre>hse_on_battle_started = {
   effect = { FROM.FROM = {
@@ -73,9 +72,9 @@
   </tr>
   <tr>
     <td>
-      <a href="docs/images/frost.webp"><img src="docs/images/frost.webp" width="312" align="left" alt="Frost covers Italy from the Alps to the south"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-frost.mp4"><img src="https://hoi4factory.app/img/workshop/extender-frost.gif" width="312" align="left" alt="Frost covers Italy from the Alps to the south"></a>
       <b>Let winter arrive</b><br>
-      Frost comes down Italy, one state after the other. A mod sets a flag and clears it in spring.
+      The mod sets <code>hse_ground_frost</code> one state at a time as winter spreads south through Italy. It clears the flag in spring.
       <br clear="all"><pre>158 = { set_state_flag = {
   flag = hse_ground_frost
   value = 80
@@ -117,7 +116,7 @@
     <td>
       <a href="docs/images/rome.webp"><img src="docs/images/rome.webp" width="312" align="left" alt="Frost covers the land around Rome"></a>
       <b>Cover a city in frost</b><br>
-      The same winter from near, as it reaches Rome.
+      A closer view shows frost reaching Rome.
       <br clear="all"><pre>2 = { set_state_flag = {
   flag = hse_ground_frost
   value = 80
@@ -157,7 +156,11 @@
   </tr>
 </table>
 
-### More that a mod can use
+<p align="center">
+  <a href="https://discord.gg/rAXesGcT2t"><img src="https://hoi4factory.app/img/workshop/cards/discord.gif" width="100%" alt="Join the HOI4 Factory Discord"></a>
+</p>
+
+### More scripting options
 
 <table>
   <tr>
