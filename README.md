@@ -48,7 +48,7 @@ Each example pairs the result in the game with the script behind it.
 <table>
   <tr>
     <td>
-      <a href="docs/images/two.webp"><img src="docs/images/two.webp" width="312" align="left" alt="A red glow around Berlin and a blue glow around Dresden light up on the map"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-two.mp4"><img src="docs/images/two.webp" width="312" align="left" alt="A red glow around Berlin and a blue glow around Dresden light up on the map"></a>
       <b>Give each side a colour</b><br>
       Brandenburg glows red and Saxony blue. Where they meet the light mixes.
       <br clear="all"><pre>64 = { set_state_flag =
@@ -59,7 +59,7 @@ Each example pairs the result in the game with the script behind it.
   </tr>
   <tr>
     <td>
-      <a href="docs/images/war.webp"><img src="docs/images/war.webp" width="312" align="left" alt="In Ethiopia states glow red as battles start, and one turns to ash when its battle is won"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-war.mp4"><img src="docs/images/war.webp" width="312" align="left" alt="In Ethiopia states glow red as battles start, and one turns to ash when its battle is won"></a>
       <b>Mark active battles on the map</b><br>
       New on-actions report every battle. Here a state in Ethiopia glows red when a battle starts in it and turns to ash when the battle is won.
       <br clear="all"><pre>hse_on_battle_started = {
@@ -83,7 +83,7 @@ Each example pairs the result in the game with the script behind it.
   </tr>
   <tr>
     <td>
-      <a href="docs/images/ultimatum.webp"><img src="docs/images/ultimatum.webp" width="312" align="left" alt="Red and blue light on both sides of the Rhine"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-ultimatum.mp4"><img src="docs/images/ultimatum.webp" width="312" align="left" alt="Red and blue light on both sides of the Rhine"></a>
       <b>Show a border before it breaks</b><br>
       Blue on one bank of the Rhine, red on the other. The player sees the crisis before the ultimatum arrives.
       <br clear="all"><pre>42 = { set_state_flag =
@@ -94,7 +94,7 @@ Each example pairs the result in the game with the script behind it.
   </tr>
   <tr>
     <td>
-      <a href="docs/images/burned.webp"><img src="docs/images/burned.webp" width="312" align="left" alt="Burned ground spreads across Spain, seen from near"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-burned.mp4"><img src="docs/images/burned.webp" width="312" align="left" alt="Burned ground spreads across Spain, seen from near"></a>
       <b>Leave burned ground behind</b><br>
       Fire crosses Spain from the south. The ash follows hills, rivers and roads.
       <br clear="all"><pre>41 = { set_state_flag = {
@@ -105,7 +105,7 @@ Each example pairs the result in the game with the script behind it.
   </tr>
   <tr>
     <td>
-      <a href="docs/images/closed.webp"><img src="docs/images/closed.webp" width="312" align="left" alt="Red states along the front in Ethiopia turn blue when the front closes"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-closed.mp4"><img src="docs/images/closed.webp" width="312" align="left" alt="Red states along the front in Ethiopia turn blue when the front closes"></a>
       <b>Close a front</b><br>
       Red states are fighting. Then the script closes the states along the front and paints them blue. No new battle begins there.
       <br clear="all"><pre>842 = { set_state_flag =
@@ -125,7 +125,7 @@ Each example pairs the result in the game with the script behind it.
   </tr>
   <tr>
     <td>
-      <a href="docs/images/london.webp"><img src="docs/images/london.webp" width="312" align="left" alt="Darkness spreads from London to Wales"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-london.mp4"><img src="docs/images/london.webp" width="312" align="left" alt="Darkness spreads from London to Wales"></a>
       <b>Turn the lights out</b><br>
       Darkness starts in London and moves west.
       <br clear="all"><pre>126 = { set_state_flag = {
