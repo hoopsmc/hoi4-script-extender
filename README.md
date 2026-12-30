@@ -10,37 +10,46 @@
 </p>
 
 <p align="center">
-  <a href="https://hoi4factory.app"><img alt="Website" src="https://img.shields.io/badge/Website-hoi4factory.app-1f6feb"></a>
+  <a href="https://hoi4factory.app"><img src="https://hoi4factory.app/img/workshop/cards/website.gif" width="100%" alt="HOI4 Factory website · Tools, downloads and tutorials"></a>
+</p>
+
+<p align="center">
+  <a href="https://hoi4factory.app/wiki/tools/script-extender"><b>Script Extender guide</b></a> · <a href="https://hoi4factory.app/wiki/tools">All guides</a> · <a href="#hoi4-factory-tools">Tools</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/hoopsmc/hoi4-script-extender/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/hoopsmc/hoi4-script-extender?label=Download&logo=github&color=2ea44f"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hoopsmc/hoi4-script-extender"></a>
-  <a href="https://discord.gg/rAXesGcT2t"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-7289da?logo=discord&logoColor=white"></a>
   <a href="https://www.youtube.com/@ChaosRedux"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Chaos%20Redux-ff0000?logo=youtube&logoColor=white"></a>
   <a href="https://ko-fi.com/hoopsmccann"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support%20the%20Project-ff5e5b?logo=kofi&logoColor=white"></a>
-  <a href="https://github.com/hoopsmc/hoi4-script-extender/issues"><img alt="Issues" src="https://img.shields.io/badge/Bugs%20%26%20Ideas-Issues-24292f?logo=github&logoColor=white"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/hoopsmc/hoi4-script-extender/releases/latest">Download</a> ·
-  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3864353188">Also on Steam</a> ·
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3864353188">Steam</a> ·
   <a href="#what-a-mod-can-do">What a mod can do</a> ·
   <a href="#a-mod-in-ten-lines">Example</a> ·
   <a href="#install-and-remove">Install</a> ·
   <a href="docs/ABILITIES.md">Abilities</a> ·
-  <a href="docs/CHANGELOG.md">Changelog</a>
+  <a href="docs/CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/hoopsmc/hoi4-script-extender/issues">Issues</a>
 </p>
 
+Only [install the extender](#install-and-remove) if your mod requires it. To use it in your own mod, start with the [ten-line example](#a-mod-in-ten-lines).
+
 <p align="center">
-  <a href="docs/images/brandenburg-and-saxony.png"><img src="docs/images/banner.webp" width="100%" alt="HOI4 Script Extender: a red glow around Berlin and a blue glow around Dresden in the game"></a>
+  <a href="docs/images/volcanic-crater.png"><img src="docs/images/volcanic-crater.png" width="100%" alt="A glowing volcanic crater beside a walled town in a total conversion"></a><br>
+  <em>A volcano beside a walled town in a total conversion</em>
 </p>
 
 ## What a mod can do
 
-Each picture is a recording of the running game. The line below the text is the script that does it.
+Each example pairs the result in the game with the script behind it.
 
 <table>
   <tr>
     <td>
-      <a href="docs/images/two.webp"><img src="docs/images/two.webp" width="312" align="left" alt="A red glow around Berlin and a blue glow around Dresden light up on the map"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-two.mp4"><img src="docs/images/two.webp" width="312" align="left" alt="A red glow around Berlin and a blue glow around Dresden light up on the map"></a>
       <b>Give each side a colour</b><br>
       Brandenburg glows red and Saxony blue. Where they meet the light mixes.
       <br clear="all"><pre>64 = { set_state_flag =
@@ -51,8 +60,8 @@ Each picture is a recording of the running game. The line below the text is the 
   </tr>
   <tr>
     <td>
-      <a href="docs/images/war.webp"><img src="docs/images/war.webp" width="312" align="left" alt="In Ethiopia states glow red as battles start, and one turns to ash when its battle is won"></a>
-      <b>Let the land answer to the war</b><br>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-war.mp4"><img src="docs/images/war.webp" width="312" align="left" alt="In Ethiopia states glow red as battles start, and one turns to ash when its battle is won"></a>
+      <b>Mark active battles on the map</b><br>
       New on-actions report every battle. Here a state in Ethiopia glows red when a battle starts in it and turns to ash when the battle is won.
       <br clear="all"><pre>hse_on_battle_started = {
   effect = { FROM.FROM = {
@@ -64,9 +73,9 @@ Each picture is a recording of the running game. The line below the text is the 
   </tr>
   <tr>
     <td>
-      <a href="docs/images/frost.webp"><img src="docs/images/frost.webp" width="312" align="left" alt="Frost covers Italy from the Alps to the south"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-frost.mp4"><img src="https://hoi4factory.app/img/workshop/extender-frost.gif" width="312" align="left" alt="Frost covers Italy from the Alps to the south"></a>
       <b>Let winter arrive</b><br>
-      Frost comes down Italy, one state after the other. A mod sets a flag and clears it in spring.
+      The mod sets <code>hse_ground_frost</code> one state at a time as winter spreads south through Italy. It clears the flag in spring.
       <br clear="all"><pre>158 = { set_state_flag = {
   flag = hse_ground_frost
   value = 80
@@ -75,7 +84,7 @@ Each picture is a recording of the running game. The line below the text is the 
   </tr>
   <tr>
     <td>
-      <a href="docs/images/ultimatum.webp"><img src="docs/images/ultimatum.webp" width="312" align="left" alt="Red and blue light on both sides of the Rhine"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-ultimatum.mp4"><img src="docs/images/ultimatum.webp" width="312" align="left" alt="Red and blue light on both sides of the Rhine"></a>
       <b>Show a border before it breaks</b><br>
       Blue on one bank of the Rhine, red on the other. The player sees the crisis before the ultimatum arrives.
       <br clear="all"><pre>42 = { set_state_flag =
@@ -86,7 +95,7 @@ Each picture is a recording of the running game. The line below the text is the 
   </tr>
   <tr>
     <td>
-      <a href="docs/images/burned.webp"><img src="docs/images/burned.webp" width="312" align="left" alt="Burned ground spreads across Spain, seen from near"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-burned.mp4"><img src="docs/images/burned.webp" width="312" align="left" alt="Burned ground spreads across Spain, seen from near"></a>
       <b>Leave burned ground behind</b><br>
       Fire crosses Spain from the south. The ash follows hills, rivers and roads.
       <br clear="all"><pre>41 = { set_state_flag = {
@@ -97,7 +106,7 @@ Each picture is a recording of the running game. The line below the text is the 
   </tr>
   <tr>
     <td>
-      <a href="docs/images/closed.webp"><img src="docs/images/closed.webp" width="312" align="left" alt="Red states along the front in Ethiopia turn blue when the front closes"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-closed.mp4"><img src="docs/images/closed.webp" width="312" align="left" alt="Red states along the front in Ethiopia turn blue when the front closes"></a>
       <b>Close a front</b><br>
       Red states are fighting. Then the script closes the states along the front and paints them blue. No new battle begins there.
       <br clear="all"><pre>842 = { set_state_flag =
@@ -108,7 +117,7 @@ Each picture is a recording of the running game. The line below the text is the 
     <td>
       <a href="docs/images/rome.webp"><img src="docs/images/rome.webp" width="312" align="left" alt="Frost covers the land around Rome"></a>
       <b>Cover a city in frost</b><br>
-      The same winter from near, as it reaches Rome.
+      A closer view shows frost reaching Rome.
       <br clear="all"><pre>2 = { set_state_flag = {
   flag = hse_ground_frost
   value = 80
@@ -117,7 +126,7 @@ Each picture is a recording of the running game. The line below the text is the 
   </tr>
   <tr>
     <td>
-      <a href="docs/images/london.webp"><img src="docs/images/london.webp" width="312" align="left" alt="Darkness spreads from London to Wales"></a>
+      <a href="https://hoi4factory.app/blog/hoi4-script-extender/loop-london.mp4"><img src="docs/images/london.webp" width="312" align="left" alt="Darkness spreads from London to Wales"></a>
       <b>Turn the lights out</b><br>
       Darkness starts in London and moves west.
       <br clear="all"><pre>126 = { set_state_flag = {
@@ -148,7 +157,11 @@ Each picture is a recording of the running game. The line below the text is the 
   </tr>
 </table>
 
-### More that a mod can use
+<p align="center">
+  <a href="https://discord.gg/rAXesGcT2t"><img src="https://hoi4factory.app/img/workshop/cards/discord.gif" width="100%" alt="Join the HOI4 Factory Discord"></a>
+</p>
+
+### More scripting options
 
 <table>
   <tr>
@@ -274,48 +287,20 @@ python scripts/package.py
 
 The DLL is in `target/release/`. Tests that need the game read the installed files without starting the game and skip those checks if the files are absent. Packaging writes the ZIP and installer to `dist/`.
 
-## Part of the Agentic HOI4 Modding workflow
+## HOI4 Factory tools
 
-Downloads and docs for all HOI4 Factory tools are on [hoi4factory.app](https://hoi4factory.app) ([docs.hoi4factory.app](https://docs.hoi4factory.app)).
-
-<table>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/HOI4-Mod-Setup">HOI4 Agentic Setup</a></b><br>
-      The desktop app that prepares your mod for a coding agent and installs the tools.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/Agentic-HOI4-Modding">Agentic HOI4 Modding</a></b><br>
-      Skills, specialist agents and an offline wiki for building mods with a coding agent.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/hoi4-agent-tools">HOI4 Agent Tools</a></b><br>
-      Builds and previews focus trees, events, interfaces and maps, and checks script.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/HOI4-Live-Tools">HOI4 Live Tools</a></b><br>
-      Lets your agent test the mod in the running game.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/hoi4-imagegen-mcp">HOI4 Imagegen</a></b><br>
-      Focus icons, event pictures, portraits and flags at the sizes the game expects.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/hoi4-blender-tools">HOI4 Blender Tools</a></b><br>
-      Open, edit, check and export the game's models and animations in Blender.
-    </td>
-  </tr>
-</table>
+| Tool | What it does | How to get it |
+| --- | --- | --- |
+| [HOI4 Agentic Setup](https://github.com/hoopsmc/HOI4-Mod-Setup) | Creates a mod or updates an existing project. | [Desktop app](https://hoi4factory.app/downloads) or [browser ZIP export](https://hoi4factory.app/setup/) |
+| [Agentic HOI4 Modding](https://github.com/hoopsmc/Agentic-HOI4-Modding) | Gives a coding agent HOI4 skills, specialist agents and an offline wiki. | Desktop or browser Setup |
+| [HOI4 Agent Tools](https://github.com/hoopsmc/hoi4-agent-tools) | Checks scripts and previews focus trees, maps and interfaces. | Desktop Setup |
+| [HOI4 Imagegen](https://github.com/hoopsmc/hoi4-imagegen-mcp) | Makes icons, flags and event art in game formats. | Desktop Setup |
+| [HOI4 Portraits for ComfyUI](https://github.com/hoopsmc/comfyui-hoi4-portraits) | Turns reference photos into painted leader portraits. | Desktop Setup with ComfyUI or RunPod |
+| [HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools) | Imports, checks and exports models and animations. | Desktop Setup’s 3D workflow or separate add-on |
+| [HOI4 Live Tools](https://github.com/hoopsmc/HOI4-Live-Tools) | Lets an agent playtest a mod in the running game. | Desktop Setup on Windows and macOS. Separate Linux reader |
+| [HOI4 Script Extender](https://github.com/hoopsmc/hoi4-script-extender) | Lets scripts react to battles and change terrain. | Separate Windows install |
+| [HOI4 Engine Accelerator](https://github.com/hoopsmc/hoi4-engine-accelerator) | Explores faster simulation for playtests. | Experimental, no release yet |
+| [ChaosX Bot](https://github.com/hoopsmc/chaosx-discord-bot) | Answers questions about Chaos Redux and Factory tools in Discord. | Separate Discord bot |
 
 ## License
 
