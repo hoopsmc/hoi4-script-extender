@@ -38,8 +38,8 @@
 Only [install the extender](#install-and-remove) if your mod requires it. To use it in your own mod, start with the [ten-line example](#a-mod-in-ten-lines).
 
 <p align="center">
-  <a href="docs/images/zin-volcano.png"><img src="docs/images/zin-volcano.png" width="100%" alt="A glowing volcanic crater beside a walled town in ZIN"></a><br>
-  <em>Visual example from ZIN</em>
+  <a href="docs/images/volcanic-crater.png"><img src="docs/images/volcanic-crater.png" width="100%" alt="A glowing volcanic crater beside a walled town in a total conversion"></a><br>
+  <em>A volcano beside a walled town in a total conversion</em>
 </p>
 
 ## What a mod can do
