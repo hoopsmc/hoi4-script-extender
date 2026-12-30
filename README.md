@@ -5,12 +5,19 @@
 <h1 align="center">HOI4 Script Extender</h1>
 
 <p align="center">
+  <a href="https://hoi4factory.app"><img src="https://hoi4factory.app/img/workshop/cards/website.gif" width="100%" alt="HOI4 Factory website · Tools, downloads and tutorials"></a>
+</p>
+
+<p align="center">
+  <a href="https://hoi4factory.app/wiki/tools/script-extender"><b>Script Extender guide</b></a> · <a href="https://hoi4factory.app/wiki/tools">All guides</a> · <a href="#hoi4-factory-tools">Compare</a>
+</p>
+
+<p align="center">
   Lets <em>Hearts of Iron IV</em> mods react to battles, close borders and change the ground with ordinary script.<br>
   <b>Needs Windows and the Hearts of Iron IV 1.20.3 open beta on Steam.</b>
 </p>
 
 <p align="center">
-  <a href="https://hoi4factory.app"><img alt="Website" src="https://img.shields.io/badge/Website-hoi4factory.app-1f6feb"></a>
   <a href="https://github.com/hoopsmc/hoi4-script-extender/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/hoopsmc/hoi4-script-extender?label=Download&logo=github&color=2ea44f"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hoopsmc/hoi4-script-extender"></a>
   <a href="https://discord.gg/rAXesGcT2t"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-7289da?logo=discord&logoColor=white"></a>
@@ -35,7 +42,9 @@
 
 ## What a mod can do
 
-Each picture is a recording of the running game. The line below the text is the script that does it.
+[![Frost spreads south through Italy in Hearts of Iron IV](https://hoi4factory.app/img/workshop/extender-frost.gif)](https://hoi4factory.app/blog/hoi4-script-extender/loop-frost.mp4)
+
+[Watch winter reach Rome](https://hoi4factory.app/blog/hoi4-script-extender/loop-frost.mp4). The mod sets `hse_ground_frost` one state at a time. Each recording below pairs the result in Hearts of Iron IV with the script behind it.
 
 <table>
   <tr>
@@ -274,48 +283,20 @@ python scripts/package.py
 
 The DLL is in `target/release/`. Tests that need the game read the installed files without starting the game and skip those checks if the files are absent. Packaging writes the ZIP and installer to `dist/`.
 
-## Part of the Agentic HOI4 Modding workflow
+## HOI4 Factory tools
 
-Downloads and docs for all HOI4 Factory tools are on [hoi4factory.app](https://hoi4factory.app) ([docs.hoi4factory.app](https://docs.hoi4factory.app)).
-
-<table>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/HOI4-Mod-Setup">HOI4 Agentic Setup</a></b><br>
-      The desktop app that prepares your mod for a coding agent and installs the tools.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/Agentic-HOI4-Modding">Agentic HOI4 Modding</a></b><br>
-      Skills, specialist agents and an offline wiki for building mods with a coding agent.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/hoi4-agent-tools">HOI4 Agent Tools</a></b><br>
-      Builds and previews focus trees, events, interfaces and maps, and checks script.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/HOI4-Live-Tools">HOI4 Live Tools</a></b><br>
-      Lets your agent test the mod in the running game.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/hoi4-imagegen-mcp">HOI4 Imagegen</a></b><br>
-      Focus icons, event pictures, portraits and flags at the sizes the game expects.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/hoi4-blender-tools">HOI4 Blender Tools</a></b><br>
-      Open, edit, check and export the game's models and animations in Blender.
-    </td>
-  </tr>
-</table>
+| Tool | What it does | How to get it |
+| --- | --- | --- |
+| [HOI4 Agentic Setup](https://github.com/hoopsmc/HOI4-Mod-Setup) | Creates a mod or updates an existing project. | [Desktop app](https://hoi4factory.app/downloads) or [browser ZIP export](https://hoi4factory.app/setup/) |
+| [Agentic HOI4 Modding](https://github.com/hoopsmc/Agentic-HOI4-Modding) | Gives a coding agent HOI4 skills, specialist agents and an offline wiki. | Desktop or browser Setup |
+| [HOI4 Agent Tools](https://github.com/hoopsmc/hoi4-agent-tools) | Checks scripts and previews focus trees, maps and interfaces. | Desktop Setup |
+| [HOI4 Imagegen](https://github.com/hoopsmc/hoi4-imagegen-mcp) | Makes icons, flags and event art in game formats. | Desktop Setup |
+| [HOI4 Portraits for ComfyUI](https://github.com/hoopsmc/comfyui-hoi4-portraits) | Turns reference photos into painted leader portraits. | Desktop Setup with ComfyUI or RunPod |
+| [HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools) | Imports, checks and exports models and animations. | Desktop Setup’s 3D workflow or separate add-on |
+| [HOI4 Live Tools](https://github.com/hoopsmc/HOI4-Live-Tools) | Lets an agent playtest a mod in the running game. | Desktop Setup on Windows and macOS. Separate Linux reader |
+| [HOI4 Script Extender](https://github.com/hoopsmc/hoi4-script-extender) | Lets scripts react to battles and change terrain. | Separate Windows install |
+| [HOI4 Engine Accelerator](https://github.com/hoopsmc/hoi4-engine-accelerator) | Explores faster simulation for playtests. | Experimental, no release yet |
+| [ChaosX Bot](https://github.com/hoopsmc/chaosx-discord-bot) | Answers questions about Chaos Redux and Factory tools in Discord. | Separate Discord bot |
 
 ## License
 
