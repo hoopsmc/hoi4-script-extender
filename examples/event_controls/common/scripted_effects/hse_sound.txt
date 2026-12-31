@@ -1,0 +1,10 @@
+# One non-looping 3D sound effect from the loaded sound bank.
+hse_sound_at = {
+    if = {
+        limit = { hse_feature_positioned_sound = yes }
+        set_global_flag = { flag = hse_sound_x value = $X$ }
+        set_global_flag = { flag = hse_sound_y value = $Y$ }
+        set_global_flag = { flag = hse_sound_z value = $Z$ }
+        set_global_flag = hse_sound_at_$EFFECT$
+    }
+}

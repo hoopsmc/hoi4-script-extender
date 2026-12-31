@@ -28,9 +28,37 @@ jobs:
         working-directory: setup
       - run: cargo build --release --locked
         working-directory: setup
+      - run: python -m unittest discover -s scripts -p test_portable.py
+      - run: python scripts/check_portable.py
       - run: python scripts/package.py
+        id: windows_package
       - uses: actions/upload-artifact@v4
         with:
           name: release
-          path: dist/*
+          path: |
+            ${{ steps.windows_package.outputs.archive }}
+            dist/HOI4-Script-Extender-Setup.exe
           if-no-files-found: error
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s scripts -p test_portable.py
+      - run: python3 scripts/package_portable.py portable-release
+      - run: python3 scripts/check_portable.py portable-release/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-macos-portable
+          path: portable-release/*.zip
+          if-no-files-found: error
+  macos:
+    needs: portable
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-macos-portable
+          path: portable-release
+      - run: python3 -m unittest discover -s scripts -p test_portable.py
+      - run: python3 scripts/check_portable.py portable-release/*.zip

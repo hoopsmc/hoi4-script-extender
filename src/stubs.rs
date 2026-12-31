@@ -314,7 +314,10 @@ unsafe fn serve(original: CreateFileW, file: HANDLE, name: *const u16) -> HANDLE
     #[cfg(feature = "camera")]
     let trigger = trigger.filter(|name| *name != crate::camera::TRIGGER || crate::camera::enabled());
     #[cfg(feature = "scene")]
-    let trigger = trigger.filter(|name| *name != crate::camera::scene::TRIGGER || crate::camera::scene::enabled());
+    let trigger = trigger.filter(|name| match *name {
+        crate::camera::scene::TRIGGER | crate::camera::scene::CUES => crate::camera::scene::enabled(),
+        _ => true,
+    });
     #[cfg(feature = "campaign-memory")]
     let trigger = trigger.filter(|name| *name != crate::campaign_memory::TRIGGER || crate::campaign_memory::enabled());
     let Some(trigger) = trigger

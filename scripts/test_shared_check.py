@@ -50,6 +50,40 @@ class SharedCheck(unittest.TestCase):
         self.assertTrue(any("Date text" in note and "speed and pause" in note for note in notes))
         self.assertTrue(any("hse-shared.txt" in note for note in notes))
 
+    def test_solo_lesson_borrows_a_free_clock_and_releases_only_its_own(self):
+        mod = pathlib.Path(__file__).resolve().parents[1] / "examples/guide/hse_guide"
+        trigger = "hse_feature_guide_pause"
+        faults, notes = shared_check.check(mod)
+        self.assertFalse(faults)
+        self.assertTrue(any(trigger in n and "shared game" in n for n in notes))
+        source = " ".join(shared_check.code(mod / "common/scripted_effects/hse_guide_pause.txt"))
+        start, end = " ".join(source.split()).split("hse_guide_pause_end = {")
+        self.assertIn("is_ai = no NOT = { any_other_country = { is_ai = no } }", start)
+        self.assertIn(trigger + " = yes NOT = { has_global_flag = hse_pause_hold }", start)
+        self.assertIn("set_country_flag = hse_guide_pause set_global_flag = { flag = hse_pause_hold value = 1 }", start)
+        self.assertIn("limit = { has_country_flag = hse_guide_pause } "
+                      "clr_country_flag = hse_guide_pause clr_global_flag = hse_pause_hold", end)
+
+    def test_the_window_sets_the_same_reason_on_every_computer_and_clears_while_paused(self):
+        root = pathlib.Path(__file__).resolve().parents[1] / "examples/event_controls/common"
+        trigger = "hse_feature_pause_hold"
+        stub = root / "scripted_triggers" / (trigger + ".txt")
+        self.assertTrue(shared_check.stub_is_plain_no(stub, trigger))
+        source = "\n".join(shared_check.code(root / "scripted_effects/hse_event_controls.txt"))
+        start, stop = source.split("hse_event_pause_hold = {", 1)[1].split("hse_event_pause_release = {")
+        self.assertNotIn(trigger, start)
+        self.assertIn("hse_pause_reason < 1", start)
+        self.assertIn("hse_pause_reason < 10", start)
+        self.assertIn("set_global_flag = { flag = hse_pause_hold value = 3 }", start.replace("$REASON$", "3"))
+        self.assertEqual(stop.split("}", 1)[0].split(), ["clr_global_flag", "=", "hse_pause_hold"])
+        faults, notes = shared_check.check(self.mod({
+            "common/scripted_triggers/" + stub.name: stub.read_text("utf-8"),
+            "events/window.txt": "trigger = { hse_feature_pause_hold = yes }",
+        }))
+        self.assertFalse(faults)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("only the host", notes[0])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,1 @@
+hse_feature_positioned_sound = { hidden_trigger = { always = no } }

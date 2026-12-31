@@ -1,8 +1,7 @@
 # A camera tour from Sicily to Venice
 
-Multiplayer is planned, untested and switched off. Build the Windows example with
-`cargo build --release --locked --features camera`. The standard build leaves the
-camera controls out. The tour still needs an in-game check.
+Multiplayer is planned, untested and switched off. The Windows download contains
+the camera, so there is nothing to build. The tour still needs an in-game check.
 
 Copy `hse_coast.mod` and `hse_coast/` into the game's local mod directory and enable
 the example. Choose a zoom where towns are easy to see. Take **Follow the Italian
@@ -34,16 +33,20 @@ hold 2500
 end
 ```
 
-From a country effect, including a decision, event or focus reward, write
+From the local player's decision, event or focus reward, write
 
 ```text
 if = {
-    limit = { hse_feature_camera = yes }
-    set_country_flag = hse_camera_play_my_arrival
+    limit = { is_ai = no }
+    if = {
+        limit = { hse_feature_camera = yes }
+        set_country_flag = hse_camera_play_my_arrival
+    }
+    else = { goto_state = 2 }
 }
-else = { goto_state = 2 }
 ```
 
+The extender reads only the local player's request. Other realms' flags are left alone.
 The request waits for the next game hour. If the player has paused the game, they
 must let it run first. The optional word `pause` asks the extender to pause the
 clock for this path and release only the pause it took. Omit it to keep time moving.
@@ -51,10 +54,18 @@ clock for this path and release only the pause it took. Omit it to keep time mov
 A pan takes real milliseconds and joins the next pan smoothly. A hold stays at
 the last point. A cut moves to the new point on the first frame at the cut time.
 Always give the new point a hold or pan. To go across the map seam, use a cut.
-Each pan or hold takes at least 50 ms. Together they can take up to 20,000 ms
+Each pan or hold takes at least 50 ms. Together they can take up to 600,000 ms
 per path, including any time spent looking at the last point.
-Each file can use up to 64 KiB. Count the starting point and each pan, hold
-and cut toward the limit of 128 points per path.
+Each file can use up to 8 MiB. There is no separate command count. All mods
+together can declare 1,024 paths.
+
+### Older versions
+
+Version 0.2.0 reads at most 64 paths across all mods, 64 KiB per file and 20
+seconds per path. A file beyond any of these limits turns the whole camera off:
+`hse_feature_camera` answers no, the mod plays its fallback and `hse.log` says
+`camera stays off`. Versions 0.1.0 and 0.1.1 have no camera. A mod with more
+than 64 paths needs 0.3.0, so keep the fallback.
 
 ## Follow one shot with another
 
@@ -88,10 +99,13 @@ paused. Moving the camera, changing the view or loading a campaign also ends it.
 Interrupted shots do not send finish actions. The playback position is transient.
 
 An order during playback can replace the current shot only if it fits within
-20 seconds of the original start. Longer orders are discarded. After completion
+ten minutes of the original start. Longer orders are discarded. After completion
 one ordinary game frame must pass before another order can start. Nothing queues.
 
 Give each path a unique name across the playset. Use up to 48 lowercase letters,
-digits or underscores, starting with a letter. The combined limit is 64 paths.
-Two requests in one hour cancel each other. A bad file or duplicate name disables
-the camera trigger. Keep the fallback useful and check `hse.log` if a tour stops.
+digits or underscores, starting with a letter. The playset accepts the first
+1,024 valid paths. A duplicate keeps the first valid definition. An invalid
+path is skipped up to the next `path` line, even if `end` is missing.
+`hse.log` names the mod, line, path and reason. A damaged file header skips
+that file. The feature trigger stays available if any valid path remains.
+Two requests in one hour cancel each other.

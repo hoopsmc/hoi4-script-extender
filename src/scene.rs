@@ -4,7 +4,7 @@ use super::scene_input::{self, Guard};
 use super::scene_path::{self, Pose, Scene};
 use super::{CURRENT, EYE, HOST, Host, PAUSED, PLAYING, QUIET_MS, TARGET, View};
 use crate::memory::read;
-use crate::{events, flags, hour, log, moments};
+use crate::{events, flags, hour, log};
 use std::collections::{BTreeMap, VecDeque};
 use std::io::Read;
 use std::path::PathBuf;
@@ -13,6 +13,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 pub(crate) const TRIGGER: &str = "hse_feature_scene";
+pub(crate) const CUES: &str = "hse_feature_scene_cues";
 const PLAY: &str = "hse_scene_play_";
 const SCAN: Duration = Duration::from_millis(100);
 type Library = BTreeMap<String, Scene>;
@@ -41,11 +42,12 @@ fn read_all(folders: &[PathBuf]) -> Result<Library, String> {
         }
         // No campaign yet. Check against the loaded map again on request.
         for scene in scene_path::parse(&text, 65536, 65536)? {
-            if library.len() >= 128 || library.insert(scene.name.clone(), scene).is_some() {
-                return Err("too many scenes or duplicate name across mods".into());
+            if library.insert(scene.name.clone(), scene).is_some() {
+                return Err("duplicate scene name across mods".into());
             }
         }
     }
+    scene_path::check_cue_names(library.values())?;
     Ok(library)
 }
 
@@ -110,7 +112,7 @@ impl Request {
                 let store = read::<usize>(state + host.build.map.state_flags)?;
                 for (other, n) in flags::tokens(&host.build, store) {
                     if other == token {
-                        if order.len() == 64 {
+                        if order.len() >= (super::path::MAX_MS / 100) as usize {
                             return None;
                         }
                         order.push((n, id));
@@ -173,14 +175,9 @@ impl Request {
 fn requests(host: &Host, library: &'static Library, view: View) -> Vec<Request> {
     let load = LOADS.load(SeqCst);
     let mut found = Vec::new();
-    let Some(game) = read::<usize>(host.base + host.build.game_state).filter(|&p| p != 0) else {
-        return found;
-    };
-    let Ok(layout) = moments::places(crate::war_goals::BUILDS, host.build.sha256) else {
-        return found;
-    };
-    for country in moments::pointers(game + layout.country_list, game + layout.country_count) {
-        let store = read::<usize>(country + layout.country_flags).unwrap_or(0);
+    if let Some((tag, store)) =
+        super::local_player::player_flags(host.base, &host.build, &mut None)
+    {
         for flag in flags::ours(host.base, &host.build, store) {
             let Some(name) = flag.name.strip_prefix(PLAY) else {
                 continue;
@@ -189,9 +186,8 @@ fn requests(host: &Host, library: &'static Library, view: View) -> Vec<Request> 
                 cancel();
                 return Vec::new();
             }
-            let tag = read::<i32>(country + layout.country_tag).unwrap_or(0);
             unsafe { flags::clear(host.base, &host.build, store, flag.token) };
-            if let Some(scene) = library.get(name).filter(|_| tag > 0) {
+            if let Some(scene) = library.get(name) {
                 found.push(Request {
                     country: tag,
                     scene,
@@ -213,6 +209,27 @@ struct Origin {
     tilt: f32,
     pause: [u8; 2],
     speed: i32,
+}
+
+// A script can change the campaign clock. Check again even after the last
+// callback, before the cast and camera take their final sample for this frame.
+fn dispatch_due(
+    visits: &mut VecDeque<(u32, scene_path::Signal)>,
+    elapsed: u128,
+    clock_held: impl Fn() -> bool,
+    mut dispatch: impl FnMut(u32, scene_path::Signal) -> Result<(), &'static str>,
+) -> Result<bool, &'static str> {
+    let mut changed = false;
+    loop {
+        if !clock_held() {
+            return Err("scene clock changed");
+        }
+        let Some((when, signal)) = visits.pop_front_if(|e| u128::from(e.0) <= elapsed) else {
+            return Ok(changed);
+        };
+        dispatch(when, signal)?;
+        changed = true;
+    }
 }
 
 fn speed(host: &Host) -> Option<i32> {
@@ -284,6 +301,10 @@ impl Origin {
         })
     }
 
+    fn clock_held(self, speed: Option<i32>, pause: Option<[u8; 2]>) -> bool {
+        speed == Some(self.speed) && pause == Some([1, self.pause[1]])
+    }
+
     fn pose(self) -> Pose {
         Pose {
             x: self.aim[0],
@@ -317,8 +338,8 @@ struct Active {
 struct Movie {
     request: Request,
     route: Scene,
-    rider: super::scene_object::Rider,
-    visits: VecDeque<(u32, i32, &'static str)>,
+    rider: super::scene_object::Cast,
+    visits: VecDeque<(u32, scene_path::Signal)>,
     view: View,
     received: Instant,
     waiting: &'static str,
@@ -357,7 +378,8 @@ impl Movie {
             return Err("cancelled or view changed");
         }
         let route = &self.route;
-        if !route.fits(view.width, view.height) {
+        // The resolved path and view dimensions cannot change during playback.
+        if self.active.is_none() && !route.fits(view.width, view.height) {
             return Err("route outside map");
         }
         if !super::scene_hud::ready() {
@@ -400,27 +422,26 @@ impl Movie {
         };
         let origin = active.origin;
         let elapsed = now.duration_since(active.started).as_millis();
-        if host.view() != Some(view)
-            || self.generation != GENERATION.load(SeqCst)
-            || speed(host) != Some(origin.speed)
-            || read::<[u8; 2]>(view.screen + PAUSED) != Some([1, origin.pause[1]])
-        {
-            return Err("clock or view changed");
+        if host.view() != Some(view) || self.generation != GENERATION.load(SeqCst) {
+            return Err("view changed");
         }
         let complete = elapsed >= u128::from(route.duration_ms);
-        if !active.guard.uninterrupted() || elapsed > 20_250 || (!complete && !active.guard.live())
-        {
+        let allowed = || {
+            // A frame crossing 600 s may finish its last cues, but must never
+            // restore a cancelled scene or keep filtering the player's input.
+            active.guard.uninterrupted()
+                && (active.guard.live()
+                    || (complete && active.started.elapsed().as_millis() <= u128::from(super::path::MAX_MS) + 250))
+        };
+        if !allowed() {
             return Err("interrupted");
         }
         // Consume through the time of this frame, including any narrow state
         // crossed between two frames. The camera's approach and return are
         // absent from the table. No lock is held while a mod runs its effect.
-        let mut changed = false;
-        while let Some(&(when, state, signal)) = self.visits.front() {
-            if u128::from(when) > elapsed {
-                break;
-            }
-            if !active.guard.live()
+        let clock_held = || origin.clock_held(speed(host), read(view.screen + PAUSED));
+        let changed = dispatch_due(&mut self.visits, elapsed, clock_held, |when, signal| {
+            if !allowed()
                 || !self.request.current()
                 || host.view() != Some(view)
                 || !host.attached()
@@ -428,14 +449,16 @@ impl Movie {
             {
                 return Err("state entry cancelled");
             }
-            self.visits.pop_front();
             self.rider.place(host, view, route, when, active.trace)?;
-            let name = format!("hse_on_scene_{signal}_{}", route.name);
+            let (name, state) = signal.callback(&route.name);
             if active.trace {
-                log::line(&format!(
-                    "scene {signal} {} {state} due {when} actual {elapsed}",
-                    route.name
-                ));
+                let kind = match &signal {
+                    scene_path::Signal::Enter(_) => "enter",
+                    scene_path::Signal::Step(_) => "step",
+                    scene_path::Signal::Cue(_) => "cue",
+                };
+                let target = state.map(|n| n.to_string()).unwrap_or_else(|| name.clone());
+                log::line(&format!("scene {kind} {} {target} due {when} actual {elapsed}", route.name));
             }
             unsafe {
                 events::scene_result(
@@ -444,18 +467,18 @@ impl Movie {
                     view.campaign,
                     self.request.country,
                     name,
-                    Some(state),
+                    state,
                 )
             };
             if !self.request.current()
                 || host.view() != Some(view)
-                || !active.guard.live()
+                || !allowed()
                 || self.generation != GENERATION.load(SeqCst)
             {
                 return Err("scene changed during state entry");
             }
-            changed = true;
-        }
+            Ok(())
+        })?;
         if changed || active.samples == 0 {
             crate::ground::after_scene_effect(host.base, &host.build, view.campaign);
         }
@@ -671,17 +694,13 @@ pub(super) fn frame(screen: usize) -> bool {
             request.notify(&host, view, false);
             return false;
         };
-        let mut visits: Vec<_> = visits
-            .into_iter()
-            .map(|(ms, id)| (ms, id, "enter"))
-            .chain(route.steps().map(|(ms, id)| (ms, id, "step")))
-            .collect();
-        visits.sort_by_key(|&(ms, ..)| ms);
+        let visits = route.schedule(visits);
+        let rider = super::scene_object::Cast::new(&route);
         movie = Some(Movie {
             request,
             route,
-            rider: super::scene_object::Rider::default(),
-            visits: visits.into(),
+            rider,
+            visits,
             view,
             generation,
             received: now,
@@ -778,5 +797,43 @@ mod tests {
         });
         assert_eq!(target, [42., 109.5, 60.]);
         assert_eq!(original.target(original.pose()), original.eye);
+    }
+
+    #[test]
+    fn callback_clock_changes_stop_the_same_frame_even_after_the_last_cue() {
+        use super::scene_path::Signal;
+        use std::cell::Cell;
+
+        let origin = Origin {
+            eye: [0.; 3],
+            aim: [0.; 3],
+            tilt: 0.,
+            pause: [0, 0],
+            speed: 3,
+        };
+        let held = (Some(3), Some([1, 0]));
+        for changed in [
+            (Some(4), Some([1, 0])),
+            (Some(3), Some([0, 0])),
+            (Some(3), Some([1, 1])),
+            (None, Some([1, 0])),
+            (Some(3), None),
+        ] {
+            for count in [1, 2] {
+                let clock = Cell::new(held);
+                let mut queue = VecDeque::from(vec![(100, Signal::Cue("voice".into())); count]);
+                let result = dispatch_due(
+                    &mut queue,
+                    200,
+                    || origin.clock_held(clock.get().0, clock.get().1),
+                    |_, _| {
+                        clock.set(changed);
+                        Ok(())
+                    },
+                );
+                assert_eq!(result, Err("scene clock changed"));
+                assert_eq!(queue.len(), count - 1);
+            }
+        }
     }
 }

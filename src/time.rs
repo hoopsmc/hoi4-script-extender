@@ -16,6 +16,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 pub mod speed_lock;
 #[path = "event_pause.rs"]
 pub mod no_pause;
+#[cfg(feature = "camera")]
+#[path = "pause_hold.rs"]
+pub(crate) mod pause_hold;
 
 const TEXT_PREFIX: &str = "hse_date_text_";
 
@@ -23,8 +26,8 @@ const TEXT_PREFIX: &str = "hse_date_text_";
 mod speed;
 type TogglePause = unsafe extern "system" fn(usize, i32);
 type Refresh = unsafe extern "system" fn(usize, usize, usize, usize) -> usize;
-type Localize = unsafe extern "system" fn(*mut GameText, *const u8, *const u8, i32) -> usize;
-type SetText = unsafe extern "system" fn(usize, *mut GameText);
+pub(crate) type Localize = unsafe extern "system" fn(*mut GameText, *const u8, *const u8, i32) -> usize;
+pub(crate) type SetText = unsafe extern "system" fn(usize, *mut GameText);
 
 #[derive(Clone, Copy, Debug)]
 pub struct Places {
@@ -68,10 +71,17 @@ pub const PLACES: &[Places] = &[Places {
 
 /// The game's text object. Empty and up to 15 characters need no memory of the game.
 #[repr(C)]
-struct GameText {
+pub(crate) struct GameText {
     inside: [u8; 16],
     length: usize,
     capacity: usize,
+}
+
+impl GameText {
+    pub(crate) fn empty() -> Self {
+        Self { inside: [0; 16], length: 0, capacity: 15 }
+    }
+
 }
 
 struct State {
@@ -194,7 +204,7 @@ unsafe extern "system" fn date_detour(a: usize, b: usize, c: usize, d: usize) ->
         .and_then(|owner| owner.checked_add(places.date_widget))
         .and_then(read::<usize>);
     let Some(widget) = widget.filter(|&widget| widget != 0) else { return result };
-    let mut text = GameText { inside: [0; 16], length: 0, capacity: 15 };
+    let mut text = GameText::empty();
     if !key.is_empty() {
         let localize =
             unsafe { std::mem::transmute::<usize, Localize>(base + places.localize.rva) };

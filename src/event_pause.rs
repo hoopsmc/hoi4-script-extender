@@ -24,6 +24,22 @@ struct Binding {
 static BINDING: Mutex<Option<Binding>> = Mutex::new(None);
 static ORIGINAL: AtomicUsize = AtomicUsize::new(0);
 
+fn locks(active: &[flags::Flag]) -> impl Iterator<Item = &flags::Flag> {
+    active.iter().filter(|f| f.name.as_ref() == "hse_no_pause")
+}
+
+// The save may be opened without the event that would have released
+// the controls. Only reconcile a successful load into a private game.
+pub(crate) fn loaded(base: usize, build: &Build) {
+    if !BINDING.lock().is_ok_and(|b| b.is_some()) {
+        return;
+    }
+    let store = flags::global_store(base, build);
+    for f in locks(&flags::timed(base, build)) {
+        unsafe { flags::clear(base, build, store, f.token) };
+    }
+}
+
 /// Windows x64 passes the screen and mode in RCX and EDX. Keep the game's
 /// return address intact and supply a copy as the third argument before the
 /// compiler can change the stack. No stack walk or input interception.
@@ -36,7 +52,12 @@ fn restricted(screen: usize, source: usize) -> bool {
     let Some(binding) = BINDING.lock().ok().and_then(|b| *b) else {
         return false;
     };
-    if !binding.inputs.contains(&source) || !hour::is_single_player() {
+    if !binding.inputs.contains(&source) {
+        return false;
+    }
+    #[cfg(feature = "camera")]
+    super::pause_hold::manual(screen);
+    if !hour::is_single_player() {
         return false;
     }
     let Some((base, build, places)) = STATE
@@ -54,12 +75,7 @@ fn restricted(screen: usize, source: usize) -> bool {
         return false;
     }
     let active = flags::timed(base, &build);
-    agreed(
-        active
-            .iter()
-            .filter(|f| &*f.name == "hse_no_pause")
-            .map(|f| f.value),
-    ) == Some(1)
+    agreed(locks(&active).map(|f| f.value)) == Some(1)
 }
 
 unsafe extern "system" fn toggle(screen: usize, mode: i32, source: usize) {
@@ -136,4 +152,12 @@ pub unsafe fn uninstall() {
     if let Some(b) = BINDING.lock().ok().and_then(|mut b| b.take()) {
         unsafe { memory::replace_pointer(b.slot, dispatch as TogglePause as usize, b.original) };
     }
+}
+
+#[test]
+fn a_loaded_pause_lock_releases_only_the_manual_restriction() {
+    let active = ["hse_speed", "hse_no_pause", "hse_pause_hold", "hse_pause"]
+        .map(|name| flags::Flag { name: name.into(), token: 1, value: 1 });
+    let names = locks(&active).map(|f| f.name.as_ref()).collect::<Vec<_>>();
+    assert_eq!(names, ["hse_no_pause"]);
 }

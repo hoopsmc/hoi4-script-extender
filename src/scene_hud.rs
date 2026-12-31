@@ -199,7 +199,9 @@ unsafe extern "system" fn labels(map: usize, mode: i32, ctx: usize, scratch: usi
     // The caller supplies its own freshly constructed, empty list for
     // each of the two map-name layers. Leave both lists empty and owned
     // by the renderer. Never edit the game's cached names or their mode.
-    if frame().is_some() && scratch != 0 && read::<i32>(scratch.saturating_add(12)) == Some(0) {
+    if frame().is_some()
+        && scratch != 0 && read::<i32>(scratch.saturating_add(12)) == Some(0)
+    {
         return scratch;
     }
     let stock = unsafe { std::mem::transmute::<usize, Names>(ORIGINAL_NAMES.load(SeqCst)) };
@@ -298,7 +300,8 @@ fn layout(w: i32, h: i32, ms: u32, duration: u32) -> Layout {
     let top = (full as f32 * visible).round() as i32;
     let side = (pad as f32 * visible).round() as i32;
     let right = w - (w * 3 / 100).max(px(20.));
-    let y = h - top + (full - bh) / 2;
+    // The bars animate behind a stationary target, including the first and last frame.
+    let y = h - full + (full - bh) / 2;
     Layout {
         top,
         side,
@@ -503,6 +506,9 @@ mod tests {
             assert!(hit.contains(x / 2, y / 2));
             assert!(!hit.contains(x / 2, hit.top - 1));
             assert!(!hit.contains(hit.right, y / 2));
+            for ms in [0, 100, 19_999, 300_000, 599_999] {
+                assert_eq!(layout(w, h, ms, 600_000).skip, r);
+            }
             assert_eq!(layout(w, h, 0, 9000).top, 0);
             assert_eq!(layout(w, h, 250, 9000).top, layout(w, h, 8750, 9000).top);
             assert_eq!(layout(w, h, 9000, 9000).top, 0);

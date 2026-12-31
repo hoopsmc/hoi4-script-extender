@@ -6,7 +6,8 @@
 
 <p align="center">
   Gives <em>Hearts of Iron IV</em> mods abilities the game’s own script does not have: new moments to react to, a map that changes, light and weather, camera scenes, windows and rules of your own.<br>
-  <b>Needs Windows and the Hearts of Iron IV 1.20.3 open beta on Steam.</b>
+  <b>In-game abilities need Windows and the Hearts of Iron IV 1.20.3 open beta on Steam.</b><br>
+  <a href="docs/PLATFORMS.md">What Linux and macOS get</a>
 </p>
 
 <p align="center">
@@ -180,11 +181,11 @@ Each example pairs the result in the game with the script behind it.
 </table>
 
 > [!IMPORTANT]
-> **Open beta 1.20.3.** Version 0.2.0 runs on Windows x64 with the Hearts of Iron IV **1.20.3.0.bb4c (9926)** Steam open beta. Other builds leave the extensions off. Back up your saves first.
+> **Open beta 1.20.3.** Version 0.3.0 runs on Windows x64 with the Hearts of Iron IV **1.20.3.0.bb4c (9926)** Steam open beta. Other builds leave the extensions off. Back up your saves first. The Linux and macOS download is a [small preparation tool](docs/PLATFORMS.md) with no in-game abilities.
 
 In a shared game every player needs the same version of the extender and the same mods. Multiplayer is unverified. Changes to files as the game reads them may affect the checksum.
 
-In 0.2.0 shared games disable rules and films. [Visual mode](docs/MULTIPLAYER.md) leaves trigger files unchanged and displays local map effects from existing flags. Joining a player without the extender and staying in sync remain unverified.
+In 0.3.0 shared games disable rules and films. [Visual mode](docs/MULTIPLAYER.md) leaves trigger files unchanged and displays local map effects from existing flags. Joining a player without the extender and staying in sync remain unverified.
 
 ## A mod in ten lines
 
@@ -219,7 +220,7 @@ To turn off the whole extender for a launch, close the game and put an empty `hs
 
 ## For mod authors
 
-Build [a rising island](docs/LAND.md), [spread a light or set local snow](docs/LIGHT.md), or follow [a camera route](examples/scenes/README.md) with [a moving model](examples/object/README.md).
+Build [a rising island](docs/LAND.md), [spread a light or set local snow](docs/LIGHT.md), or follow [a camera route](examples/scenes/README.md) with [a moving model](examples/object/README.md). [Hold the clock for a choice or play a sound at a place](examples/event_controls/README.md), or [keep a lesson paused](examples/guide/README.md).
 
 To mark the two German states in the picture at the top, copy `hse_present.txt` and `hse_feature_ground.txt` from [the world demo](demo-mod/hse_world_demo/common/scripted_triggers/) into your unpacked mod's `common/scripted_triggers/`. Keep the files unchanged. Put this in an event option and let one game hour pass.
 
@@ -268,6 +269,8 @@ cargo build --release --locked `
   --manifest-path `
   setup/Cargo.toml
 python scripts/package.py
+python scripts/package_portable.py `
+  portable-release
 ```
 
 The DLL is in `target/release/`. Tests that need the game read the installed files without starting the game and skip those checks if the files are absent. Packaging writes the ZIP and installer to `dist/`.

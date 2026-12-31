@@ -182,6 +182,17 @@ fn unregister() -> Result<(), Problem> {
     Ok(())
 }
 
+/// A player on another game build sees no change, so the last message says where to look.
+macro_rules! finished {
+    ($text:literal) => {
+        concat!(
+            $text,
+            "\n\nThe extender runs on Hearts of Iron IV 1.20.3.0.bb4c. If mods miss it, \
+             look at %LOCALAPPDATA%\\hoi4-script-extender\\hse.log."
+        )
+    };
+}
+
 /// Installs or removes. The text is for the player.
 fn work(uninstall: bool) -> Result<&'static str, Problem> {
     let steam: Vec<PathBuf> = [
@@ -225,11 +236,11 @@ fn work(uninstall: bool) -> Result<&'static str, Problem> {
     let done = setup::install_package(game.as_deref().ok_or(Problem::NoGame)?, &user, MODS, register)?;
     Ok(match done {
         _ if !MODS.is_empty() => {
-            "Finished.\n\nStart Hearts of Iron IV, tick the new mods once in the launcher under \"All installed mods\" and play."
+            finished!("Finished.\n\nStart Hearts of Iron IV, tick the new mods once in the launcher under \"All installed mods\" and play.")
         }
-        Done::Installed => "Finished. Start Hearts of Iron IV as usual.",
-        Done::Updated => "Updated. Start Hearts of Iron IV as usual.",
-        Done::Current => "Everything is up to date. Start Hearts of Iron IV as usual.",
+        Done::Installed => finished!("Finished. Start Hearts of Iron IV as usual."),
+        Done::Updated => finished!("Updated. Start Hearts of Iron IV as usual."),
+        Done::Current => finished!("Everything is up to date. Start Hearts of Iron IV as usual."),
     })
 }
 

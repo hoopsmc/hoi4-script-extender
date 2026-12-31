@@ -33,3 +33,20 @@ hse_event_no_pause = {
 hse_event_no_pause_stop = {
     clr_global_flag = hse_no_pause
 }
+
+# The same event must set and clear this flag on all computers. The local
+# feature trigger may change a local label. Keep shared script identical.
+hse_event_pause_hold = {
+    set_temp_variable = { hse_pause_reason = $REASON$ }
+    if = {
+        limit = {
+            NOT = { check_variable = { hse_pause_reason < 1 } }
+            check_variable = { hse_pause_reason < 10 }
+        }
+        set_global_flag = { flag = hse_pause_hold value = $REASON$ }
+    }
+}
+
+hse_event_pause_release = {
+    clr_global_flag = hse_pause_hold
+}

@@ -274,6 +274,11 @@ fn reconcile(base: usize, build: &Build) {
         Entry::New => log::line(&format!("campaign: {} entered", now.generation)),
     }
     crate::world::forget_provinces();
+    if matches!(entry, Entry::Saved(_)) {
+        crate::time::no_pause::loaded(base, build);
+        #[cfg(feature = "camera")]
+        crate::camera::effects::loaded(base, build);
+    }
     unsafe {
         crate::map::after_load(base, build, true);
         crate::border::after_hour(base, build, true);
@@ -358,6 +363,8 @@ unsafe extern "system" fn load_game(controller: usize, save: usize, tag: usize) 
     let result = unsafe { original(controller, save, tag) };
     if result != 0 {
         GENERATION.fetch_add(1, Ordering::SeqCst);
+        #[cfg(feature = "camera")]
+        crate::time::pause_hold::on_load();
         if let Ok(mut slot) = HOOK.lock()
             && let Some(hook) = slot.as_mut()
         {

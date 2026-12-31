@@ -1,4 +1,18 @@
 on_actions = {
+    hse_on_scene_cue_escort_bells = {
+        effect = {
+            scoped_sound_effect = bells_big_ben_normal
+            log = "Escort bells at 21.5 seconds"
+        }
+    }
+    hse_on_scene_cue_escort_signal = {
+        effect = {
+            set_entity_scale = { id = 7124 scale = 5 }
+            log = "Port escort signals at 24 seconds"
+        }
+    }
+    hse_on_scene_finished_escort = { effect = { hse_mail_escort_end = yes } }
+    hse_on_scene_skipped_escort = { effect = { hse_mail_escort_end = yes } }
     hse_on_scene_enter_mail = {
         effect = { log = "Air mail entered [FROM.GetName] for [ROOT.GetName]" }
     }

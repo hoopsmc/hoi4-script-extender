@@ -117,8 +117,9 @@ fn select_paths() {
     std::fs::write(
         &commands,
         "camera 1\npath coast pause\nat 3013 1284\npan 50 3030 1341\nend\n\
+         path incomplete\nat 20 20\nhold 300\n\
          path port\nat 2995 1428\nhold 50\nend\n\
-         path long\nat 100 200\nhold 20000\nend\n\
+         path long\nat 100 200\nhold 600000\nend\n\
          path elsewhere\nat 100 2048\nhold 500\nend\n",
     )
     .unwrap();
@@ -150,6 +151,7 @@ fn one_order_per_shot_and_no_carry_over_between_campaigns() {
     let game = block(0x600);
     let settings = block(0x280);
     let country = block(0x240);
+    let ai = block(0x240);
     let country_flags = country + 0x230;
     let global_flags = game + BUILDS[0].global_flags;
     let mut table = [0usize; 95];
@@ -167,8 +169,14 @@ fn one_order_per_shot_and_no_carry_over_between_campaigns() {
     let frame = table + 8 * 4;
     unsafe {
         put(global_flags, store(&[]));
-        put(game + 0x2d0, leak([country]));
-        put(game + 0x2dc, 1i32);
+        put(game + 0x2d0, leak([ai, country]));
+        put(game + 0x2dc, 2i32);
+        put(game + 0x4b0, 42i32);
+        put(ai + 8, 73i32);
+        put(
+            ai + 0x230,
+            store(&[("hse_camera_play_coast", 1), ("hse_scene_play_offmap", 1)]),
+        );
         put(country + 8, 42i32);
         put(screen, table);
         put(screen + 8, session_addr);
@@ -270,6 +278,16 @@ fn one_order_per_shot_and_no_carry_over_between_campaigns() {
     assert!(finished().is_empty());
     assert!(targets().is_empty());
     assert_eq!(POLLS.load(Ordering::SeqCst), 0);
+    // AI requests stay present throughout, even alongside the human's cue.
+    // Neither an observer nor a different local country may consume them.
+    for viewer in [0i32, 42] {
+        unsafe { put(game + 0x4b0, viewer) };
+        tick();
+        render();
+        assert!(CLEARED.lock().unwrap().is_empty());
+        assert!(finished().is_empty() && targets().is_empty());
+        assert_eq!(POLLS.load(Ordering::SeqCst), 0);
+    }
     for speed in [5.0f32, 50.0, 95.0] {
         let manual = [1u8, 1];
         unsafe {

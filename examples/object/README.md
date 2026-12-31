@@ -14,6 +14,21 @@ Copy `hse_mail.mod` and the compiled `hse_mail` folder into your local mod direc
 
 In a shared game every player needs the same version of the extender and the same mods. Multiplayer is unverified. Changes to files as the game reads them may affect the checksum. The scene player leaves shared sessions alone. Keep this example disabled there because its script creates a saved entity.
 
+## Watch a thirty-second formation
+
+With this recipe compiled and the example installed, run
+`effect hse_mail_escort = yes` in a fresh solo campaign. Three planes
+travel together. A line appears with the bells at 21.5 seconds. At 24
+seconds one escort grows larger. The camera returns at 30 seconds. Both
+Skip and Escape remove all three planes, including during the opening
+and closing fades. Try skipping before the bells and again after them.
+
+This example reserves ids 7123 through 7125. It uses the game's own bell
+effect. A mod with a recorded voice can play its sound effect in the same
+callback. The extended recipe requires `hse_feature_scene_cues`. Older
+players reject an unknown row for the whole file. For the original solo
+flight on an older player, compile only the first scene.
+
 ## Use your own model
 
 Reserve one positive id per object. Creating a second entity with the same id replaces the first. Substitute the id in the script, flag names and `carry` line together. The game supplies the model, its named animation states and the save record.

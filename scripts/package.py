@@ -13,12 +13,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 def release_sources():
     # Keep local experiments and generated map files out of the public package.
     tracked = subprocess.check_output(
-        ["git", "ls-files", "-z", "--", "demo-mod", "docs", "examples/talvyr",
+        ["git", "ls-files", "-z", "--", "demo-mod", "docs", "portable/README.md", "examples/talvyr",
          "scripts/land.py", "scripts/land_demo.py", "scripts/talvyr_country.py",
          "examples/waves", "scripts/waves.py", "scripts/zoom.py", "scripts/shared_check.py",
          "examples/water", "scripts/water.py",
          "examples/object", "examples/scenes", "scripts/scenes.py", "examples/camera",
-         "examples/event_controls"], cwd=ROOT
+         "examples/event_controls", "examples/guide", "examples/module.rs"], cwd=ROOT
     )
     for raw in tracked.split(b"\0"):
         if raw:
@@ -45,6 +45,8 @@ def main():
     for path in release_sources():
         files[path.relative_to(ROOT).as_posix()] = path
     content = {name: path.read_bytes() for name, path in files.items()}
+    if b"hse_feature_scene_cues" not in content["winmm.dll"]:
+        raise SystemExit("the package needs the scene build: cargo build --release --features scene")
     built = (ROOT / "setup/target/release/HOI4-Script-Extender-Setup.exe").read_bytes()
     if not content["winmm.dll"] or content["winmm.dll"] not in built:
         raise SystemExit("the installer carries another extender: build it after winmm.dll")
@@ -71,6 +73,9 @@ def main():
             archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
     setup = target.parent / "HOI4-Script-Extender-Setup.exe"
     setup.write_bytes(built)
+    if os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
+            print("archive=" + target.relative_to(ROOT).as_posix(), file=outputs)
     for path in (target, setup):
         print(path, hashlib.sha256(path.read_bytes()).hexdigest())
 

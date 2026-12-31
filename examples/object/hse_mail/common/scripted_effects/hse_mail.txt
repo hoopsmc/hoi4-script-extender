@@ -24,3 +24,42 @@ hse_mail_remove = {
         clr_global_flag = hse_object_glide_7123
     }
 }
+
+# Use on a fresh solo map with ids 7123 to 7125 reserved for this example.
+hse_mail_escort = {
+    if = {
+        limit = {
+            is_ai = no
+            hse_feature_scene_cues = yes
+            NOT = { has_country_flag = hse_mail_present }
+        }
+        create_entity = { entity = "medium_plane_entity" id = 7123 state = 64 z = 12 scale = 4 min_zoom = 0 }
+        create_entity = { entity = "medium_plane_entity" id = 7124 state = 64 z = 14 scale = 3 min_zoom = 0 }
+        create_entity = { entity = "medium_plane_entity" id = 7125 state = 64 z = 14 scale = 3 min_zoom = 0 }
+        set_entity_animation = { id = 7123 animation = "idle" }
+        set_entity_animation = { id = 7124 animation = "idle" }
+        set_entity_animation = { id = 7125 animation = "idle" }
+        set_global_flag = { flag = hse_object_yaw_7123 value = 90 }
+        set_global_flag = { flag = hse_object_yaw_7124 value = 90 }
+        set_global_flag = { flag = hse_object_yaw_7125 value = 90 }
+        set_country_flag = hse_mail_present
+        set_country_flag = hse_mail_escorted
+        set_country_flag = hse_scene_play_escort
+    }
+    else_if = {
+        limit = { hse_feature_scene_cues = no }
+        log = "Air mail delivered without the escort scene"
+    }
+}
+
+hse_mail_escort_end = {
+    if = {
+        limit = { has_country_flag = hse_mail_escorted }
+        clr_country_flag = hse_mail_escorted
+        destroy_entity = 7124
+        destroy_entity = 7125
+        clr_global_flag = hse_object_yaw_7124
+        clr_global_flag = hse_object_yaw_7125
+        hse_mail_remove = yes
+    }
+}
