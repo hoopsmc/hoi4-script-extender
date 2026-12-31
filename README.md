@@ -10,30 +10,18 @@
 </p>
 
 <p align="center">
-  <a href="https://hoi4factory.app"><img src="https://hoi4factory.app/img/workshop/cards/website.gif" width="100%" alt="HOI4 Factory website · Tools, downloads and tutorials"></a>
-</p>
-
-<p align="center">
-  <a href="https://hoi4factory.app/wiki/tools/script-extender"><b>Script Extender guide</b></a> · <a href="https://hoi4factory.app/wiki/tools">All guides</a> · <a href="#hoi4-factory-tools">Compare tools</a>
+  <a href="https://hoi4factory.app"><img src="https://hoi4factory.app/img/workshop/cards/website.gif" width="100%" alt="HOI4 Factory website"></a>
+  <a href="https://hoi4factory.app/wiki/tools/script-extender"><img src="https://hoi4factory.app/img/workshop/cards/docs.gif" width="100%" alt="Documentation"></a>
+  <a href="https://discord.gg/rAXesGcT2t"><img src="https://hoi4factory.app/img/workshop/cards/discord.gif" width="100%" alt="HOI4 Factory Discord"></a>
+  <a href="https://www.youtube.com/@ChaosRedux"><img src="https://hoi4factory.app/img/workshop/cards/youtube.gif" width="100%" alt="Chaos Redux on YouTube"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/hoopsmc/hoi4-script-extender/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/hoopsmc/hoi4-script-extender?label=Download&logo=github&color=2ea44f"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hoopsmc/hoi4-script-extender"></a>
-  <a href="https://discord.gg/rAXesGcT2t"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-7289da?logo=discord&logoColor=white"></a>
-  <a href="https://www.youtube.com/@ChaosRedux"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Chaos%20Redux-ff0000?logo=youtube&logoColor=white"></a>
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3864353188"><img alt="Steam Workshop" src="https://img.shields.io/badge/Steam-Workshop-1b2838?logo=steam&logoColor=white"></a>
   <a href="https://ko-fi.com/hoopsmccann"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support%20the%20Project-ff5e5b?logo=kofi&logoColor=white"></a>
   <a href="https://github.com/hoopsmc/hoi4-script-extender/issues"><img alt="Issues" src="https://img.shields.io/badge/Bugs%20%26%20Ideas-Issues-24292f?logo=github&logoColor=white"></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/hoopsmc/hoi4-script-extender/releases/latest">Download</a> ·
-  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3864353188">Also on Steam</a> ·
-  <a href="#what-a-mod-can-do">What a mod can do</a> ·
-  <a href="#a-mod-in-ten-lines">Example</a> ·
-  <a href="#install-and-remove">Install</a> ·
-  <a href="docs/ABILITIES.md">Abilities</a> ·
-  <a href="docs/CHANGELOG.md">Changelog</a>
 </p>
 
 Only [install the extender](#install-and-remove) if your mod requires it. A [ten-line example](#a-mod-in-ten-lines) shows how to use it in a mod.
@@ -157,10 +145,6 @@ Each example pairs the result in the game with the script behind it.
     </td>
   </tr>
 </table>
-
-<p align="center">
-  <a href="https://discord.gg/rAXesGcT2t"><img src="https://hoi4factory.app/img/workshop/cards/discord.gif" width="100%" alt="Join the HOI4 Factory Discord"></a>
-</p>
 
 ### More scripting options
 
@@ -289,6 +273,8 @@ python scripts/package.py
 The DLL is in `target/release/`. Tests that need the game read the installed files without starting the game and skip those checks if the files are absent. Packaging writes the ZIP and installer to `dist/`.
 
 ## HOI4 Factory tools
+
+The wiki has a guide to [this tool](https://hoi4factory.app/wiki/tools/script-extender) and to [all the others](https://hoi4factory.app/wiki/tools). The [changelog](docs/CHANGELOG.md) lists what each version changed.
 
 | Tool | What it does | How to get it |
 | --- | --- | --- |
