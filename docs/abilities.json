@@ -372,7 +372,7 @@
      "script": "`set_global_flag = { flag = hse_pause_hold value = 3 }` and `clr_global_flag = hse_pause_hold`",
      "trigger": "hse_feature_pause_hold",
      "notes": "Reasons 1 to 9. Releases its own pause on clear or after 120 real seconds. Manual control wins. Only the host sends orders in shared play. See `examples/event_controls`",
-     "state": "experimental, shared play unverified"
+     "state": "experimental, pending a game check. Shared play unverified"
     },
     {
      "what": "Recall a choice in a later campaign",

@@ -4,7 +4,7 @@ A scripted plane leaves Berlin, crosses the North Sea, turns south over England 
 
 ## Try it locally
 
-Use a Windows build with the `scene` feature and the standard 1.20 map. Compile the route from the repository root with your local game path. The compiler builds the state grid from that map.
+Use the Windows download, which includes scenes, and the standard 1.20 map. Compile the route from the repository root with your local game path. The compiler builds the state grid from that map.
 
 ```powershell
 py -3 scripts/scenes.py examples/object/scenes.txt --game GAME_FOLDER --mod examples/object/hse_mail
