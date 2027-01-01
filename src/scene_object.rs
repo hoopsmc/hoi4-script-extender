@@ -1,7 +1,7 @@
 //! A mod owns the lifetime of a scripted map entity. Follow its numeric id
 //! only within the current single-player world. Never create a replacement
 //! when a mod removes it, and never retain a usable pointer across callbacks.
-use super::scene_path::Scene;
+use super::scene_path::{Actor, Scene};
 use super::{Host, View};
 use crate::build_table::{Code, code};
 use crate::memory::{self, read};
@@ -259,8 +259,41 @@ fn fixed(v: f32) -> i64 {
     (f64::from(v) * UNIT).round() as i64
 }
 
+// Every actor keeps its own identity, heading correction and arrival state.
+// The path, state grid and captions stay shared even for long sequences.
+pub(super) struct Cast(Vec<Rider>);
+
+impl Cast {
+    pub(super) fn new(route: &Scene) -> Self {
+        let mut riders = Vec::new();
+        if route.carry.is_some() {
+            riders.push(Rider::default());
+            riders.extend(route.actors.iter().map(|actor| Rider {
+                actor: Some(*actor),
+                ..Rider::default()
+            }));
+        }
+        Self(riders)
+    }
+
+    pub(super) fn place(
+        &mut self,
+        host: &Host,
+        view: View,
+        route: &Scene,
+        ms: u32,
+        trace: bool,
+    ) -> Result<(), &'static str> {
+        for rider in &mut self.0 {
+            rider.place(host, view, route, ms, trace)?;
+        }
+        Ok(())
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Rider {
+    actor: Option<Actor>,
     arrived: bool,
     // Comparison only. Re-resolve the id after *every* script effect.
     identity: Option<Entity>,
@@ -294,7 +327,7 @@ impl Rider {
         ms: u32,
         trace: bool,
     ) -> Result<(), &'static str> {
-        let Some(id) = route.carry.filter(|_| !self.arrived) else {
+        let Some(id) = self.actor.map(|a| a.id).or(route.carry).filter(|_| !self.arrived) else {
             return Ok(());
         };
         let (entity, native) = find(host, view, id as u32)?;
@@ -322,13 +355,17 @@ impl Rider {
         bounds: [u32; 2],
         trace: bool,
     ) -> Result<(), &'static str> {
-        let Some(id) = route.carry.filter(|_| !self.arrived) else {
+        let Some(id) = self.actor.map(|a| a.id).or(route.carry).filter(|_| !self.arrived) else {
             return Ok(());
         };
         if *self.identity.get_or_insert(entity) != entity {
             return Err("scripted entity replaced");
         }
-        let (p, heading) = route.motion(ms).ok_or("missing object path")?;
+        let (mut p, heading) = route.motion(ms).ok_or("missing object path")?;
+        if let Some(actor) = self.actor {
+            p.x = (p.x + actor.dx as f32).rem_euclid(bounds[0] as f32);
+            p.z += actor.dz as f32;
+        }
         if !(0. ..bounds[0] as f32).contains(&p.x) || !(0. ..bounds[1] as f32).contains(&p.z) {
             return Err("object outside map");
         }

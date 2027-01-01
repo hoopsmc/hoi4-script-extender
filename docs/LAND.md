@@ -2,7 +2,7 @@
 
 An event raises West Reach. A second event adds Long Ridge, then East Hook. A setback takes away the last exposed stretch. At zero all three states are closed. The map still contains the original provinces, so ships cannot sail through them.
 
-**Experimental, Windows x64, game 1.20.3.0.bb4c (9926).** Use version 0.2.0 with `hse_feature_land`, Python 3.10 or later and a new campaign. The country example still needs an in-game check at all three zoom levels and after a restart.
+**Experimental, Windows x64, game 1.20.3.0.bb4c (9926).** Use version 0.2.0 or newer with `hse_feature_land`, Python 3.10 or later and a new campaign. The country example still needs an in-game check at all three zoom levels and after a restart.
 
 In a shared game every player needs the same version of the extender and the same mods. Multiplayer is unverified. Changes to files as the game reads them may affect the checksum.
 

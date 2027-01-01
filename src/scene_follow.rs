@@ -265,9 +265,6 @@ impl Scene {
         let mut visit = |at, cell: [i32; 2]| {
             let state = f.grid.state(cell[0], cell[1])?;
             if state != 0 && state != previous {
-                if visits.len() >= 512 {
-                    return None;
-                }
                 visits.push((at, state));
             }
             previous = state;

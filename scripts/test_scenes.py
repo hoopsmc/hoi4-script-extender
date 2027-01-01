@@ -27,12 +27,12 @@ class Recipes(unittest.TestCase):
         parse = SCENES["parse"]
         self.assertEqual(parse("\ufeff# train\n" + RECIPE)["outbreak"],
                          ([(("state", 64), "1.2", 4000), (("province", 11506), "1.6", 5000)], 3000))
-        body = "scene s{}\n" + "state 1 0.5 .100\n"*63 + "province 1 3 0.101\nreturn 13.5990\nend\n"
-        maximum = "scenes 1\n" + "".join(body.format(i) for i in range(32))
-        self.assertEqual(len(parse(maximum)), 32)
-        for bad in (maximum + body.format(32), maximum.replace("s1\n", "s0\n"),
-                    maximum.replace("13.5990", "13.600"), maximum.replace("13.5990", "13.5991"),
-                    maximum.replace("return 13.5990", "state 1 1 1\nreturn 1"),
+        body = "scene s{}\n" + "state 1 0.5 .100\n"*63 + "province 1 3 0.101\nreturn 593.5990\nend\n"
+        maximum = "scenes 1\n" + "".join(body.format(i) for i in range(205))
+        self.assertEqual(len(parse(maximum)), 205)
+        for bad in (maximum.replace("s1\n", "s0\n"),
+                    maximum.replace("593.5990", "593.600"), maximum.replace("593.5990", "593.5991"),
+                    maximum.replace("return 593.5990", "return 600.001"),
                     maximum.replace("s0\n", "a"*33 + "\n"), maximum.replace("s0\n", "_s\n"),
                     maximum.replace("s0\n", "Bad\n"), maximum.replace(".100", ".099"),
                     maximum.replace("0.5", "0.499"), maximum.replace(" 3 ", " 3.1 "),
@@ -41,6 +41,23 @@ class Recipes(unittest.TestCase):
                     "scenes 1\nscene a\nreturn 1\nend", "scenes 1", ""):
             with self.subTest(recipe=bad[:65]), self.assertRaises(ValueError):
                 parse(bad)
+
+    def test_callback_names_distinguish_scenes_but_allow_repeated_cues(self):
+        body = ("scenes 1\nscene a_b\ncue 0 c\ncue .5 c\nat 1 1 1 1\nreturn 1\nend\n"
+                "scene a\nline 0 voice b_c\nat 1 1 1 1\nreturn 1\nend\n")
+        with self.assertRaisesRegex(ValueError, "hse_on_scene_cue_a_b_c: scene a_b cue c and scene a cue b_c"):
+            SCENES["parse"](body)
+        self.assertEqual(len(SCENES["parse"](body.replace("voice b_c", "voice c"))), 2)
+
+    def test_long_scene_and_many_lines(self):
+        lines = "".join(f"line {n} caption_{n}\n" for n in range(145))
+        source = "scenes 1\nscene long\n" + lines + "state 1 1 1\n"*599 + "return 1\nend"
+        captions = {}
+        self.assertEqual(len(SCENES["parse"](source, captions=captions)["long"][0]), 599)
+        self.assertEqual(captions["long"][144000], "caption_144")
+        for bad in ("600", "144.0001", "143"):
+            with self.assertRaises(ValueError):
+                SCENES["parse"](source.replace("line 144 ", f"line {bad} "))
 
     def test_example(self):
         demo = EXAMPLE / "hse_outbreak"
@@ -82,6 +99,43 @@ class Map(unittest.TestCase):
 
     def build(self):
         return SCENES["build"](self.source, self.game, self.mod)
+
+    def test_exact_pixel_in_a_mixed_flight_and_a_fixed_shot(self):
+        fixed = "scenes 1\nscene fixed\nat 0 0 1.5 .125\nat 6 1 2 4\nreturn 1\nend\n"
+        flight = ("scene flight\nfollow 120 20\ncarry 7\nactor 8 -1 0\ncue 8 flash\n"
+                  "state 64 3\nat 4 1 5\nprovince 1 4\nreturn 2\nend\n")
+        for top_down in (False, True):
+            (self.mod / "map/provinces.bmp").write_bytes(bitmap(["1112233", "2233322"], top_down))
+            self.source.write_text(fixed)
+            self.assertEqual(self.build().read_text(),
+                             "scenes 1\nscene fixed\nat 0 0 1.5 125\nat 6 1 2 4000\nreturn 1000\nend\n")
+            self.source.write_text(fixed + flight)
+            out = self.build().read_text()
+            self.assertIn("actor 8 -1 0\ncue 8000 flash\n", out)
+            self.assertIn("\nat 4 1 1 5000\n", out)
+            self.assertIn("\nat 6 1 2 4000\n", out)
+        for bad in ("at 7 1 2 4", "at 6 2 2 4", "at -1 1 2 4", "at 1.5 1 2 4",
+                    "at 65536 0 2 4", "at 1 1 4", "at 1 1 3.1 4", "at 1 1 1 .099"):
+            self.source.write_text(fixed.replace("at 6 1 2 4", bad))
+            with self.subTest(stop=bad), self.assertRaises(ValueError):
+                self.build()
+        for bad in ("at 4 1 1 5", "at 4 5", "path 5"):
+            with self.subTest(stop=bad), self.assertRaises(ValueError):
+                SCENES["parse"](fixed + flight.replace("at 4 1 5", bad))
+
+    def test_voice_effect_and_travelling_cast(self):
+        source = ("scenes 1\nscene crossing\nfollow 120 20\ncarry 7\nactor 8 -2 1\nactor 9 2 0\n"
+                  "line 0 hello intro\nline 25.125 hello closing\ncue 25.125 thunder\n"
+                  "state 64 10\nprovince 1 16\nreturn 3\nend\n")
+        compiled = SCENES["compile_recipe"](source, self.game, self.mod, translations={"hello": "Hi"})
+        self.assertIn("carry 7\nactor 8 -2 1\nactor 9 2 0\nline 0 4869\nline 25125 4869\n"
+                      "cue 0 intro\ncue 25125 closing\ncue 25125 thunder\n", compiled)
+        for old, new in (("actor 8", "actor 7"), ("actor 8", "actor 9"),
+                         ("actor 8", "actor 134217735"), ("actor 8", "actor 134217728"), ("-2", "1.5"),
+                         ("carry 7\n", ""), ("cue 25.125", "cue 29"),
+                         ("thunder", "closing"), ("thunder", "bad-key"), ("cue 25.125", "cue 1.0001")):
+            with self.subTest(change=new), self.assertRaises(ValueError):
+                SCENES["parse"](source.replace(old, new))
 
     def test_saved_target(self):
         folder = self.mod / "localisation/english"

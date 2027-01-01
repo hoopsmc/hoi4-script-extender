@@ -209,9 +209,18 @@ pub unsafe fn switch_on(base: usize, build: &build_table::Build) -> Result<(), S
     if yes.contains(&"hse_feature_map") {
         yes.push("hse_feature_terrain_filter");
     }
+    #[cfg(feature = "camera")]
+    if yes.contains(&camera::TRIGGER) && camera::effects::sound::select(base) {
+        yes.push(camera::effects::sound::TRIGGER);
+    }
+    #[cfg(feature = "camera")]
+    if yes.contains(&camera::TRIGGER) && yes.contains(&"hse_feature_no_pause")
+        && time::pause_hold::select(base, build) {
+        yes.extend([time::pause_hold::TRIGGER, time::pause_hold::GUIDE]);
+    }
     #[cfg(feature = "scene")]
     if yes.contains(&camera::TRIGGER) {
-        yes.push(camera::scene::TRIGGER);
+        yes.extend([camera::scene::TRIGGER, camera::scene::CUES]);
     }
     // Older builds can draw red and blue but cannot answer the new stubs.
     if yes.contains(&"hse_feature_ground") {

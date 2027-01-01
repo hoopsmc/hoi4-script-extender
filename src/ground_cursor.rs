@@ -477,3 +477,7 @@ mod tests {
         assert!(fx::post(b"unrelated").is_none());
     }
 }
+
+#[cfg(test)]
+#[path = "ground_overlay_tests.rs"]
+mod overlay_tests;

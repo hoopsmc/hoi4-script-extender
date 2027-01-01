@@ -16,3 +16,21 @@ state 15 1
 province 11506 1.5
 return 2
 end
+
+scene escort
+follow 160 24
+carry 7123
+actor 7124 -12 -8
+actor 7125 12 -8
+line 0 mail_depart
+line 21.5 mail_bells bells
+cue 24 signal
+state 64 3
+state 59 4
+state 56 4
+state 36 4
+province 2799 3
+state 126 4
+province 11506 5
+return 3
+end

@@ -1,0 +1,23 @@
+# Only for the local human in the standalone, single-player example.
+# The pause is independent of pointer guidance and never waits on game hours.
+hse_guide_pause_begin = {
+    if = {
+        limit = {
+            is_ai = no
+            NOT = { any_other_country = { is_ai = no } }
+            hse_feature_guide_pause = yes
+            NOT = { has_global_flag = hse_pause_hold }
+            NOT = { has_country_flag = hse_guide_pause }
+        }
+        set_country_flag = hse_guide_pause
+        set_global_flag = { flag = hse_pause_hold value = 1 }
+    }
+}
+
+hse_guide_pause_end = {
+    if = {
+        limit = { has_country_flag = hse_guide_pause }
+        clr_country_flag = hse_guide_pause
+        clr_global_flag = hse_pause_hold
+    }
+}

@@ -21,7 +21,8 @@ The setting lasts for the whole process, including any private campaign you open
 | Runs | Stays off |
 |---|---|
 | Ground colours, pulse, burned ground, frost, darkness and light. New state flags take effect on the next game hour | Borders, terrain, closed states, ways between provinces, land in stages |
-| Water colours, a local cursor light and the weather overlay when their shaders load | Speed and pause orders |
+| Water colours, a local cursor light and the weather overlay when their shaders load | Speed changes, one-shot `hse_pause` and restrictions on manual pause |
+| In a normal launch, the host alone can request `hse_pause_hold` | Pause holds in visual mode or on clients. The solo lesson extension stays off for everyone in shared play |
 | Your date text | |
 | Changes to windows (`interface`, `gfx`, `localisation`) | All `hse_on_` actions |
 | | Films, camera, campaign memory, orders to units, drops, war goals, messages, combat lines |
@@ -29,6 +30,8 @@ The setting lasts for the whole process, including any private campaign you open
 Restart the game before you join or host if you played a private campaign first. Borders and terrain that it changed are put back when the shared map opens. A way between two provinces stays in the game's memory as a closed one until you quit.
 
 The log in `%LOCALAPPDATA%\hoi4-script-extender\hse.log` says `SHARED GAME: rules are off` in the first hour.
+
+The [pause hold](../examples/event_controls/README.md#pause-while-a-window-is-open) uses the same game command as the host's space key. Clients send nothing. A change of host or loading a save ends ownership. Clear the global flag on every exit from the window. All players must run identical script irrespective of their local feature trigger. This host path has not been tested in a real shared session.
 
 For a compatibility trial, compare checksums with a second computer without the extender, try joining in both directions, advance at least ten game days and reload together. Check both logs for desynchronization. There are no verified results for that combination yet.
 

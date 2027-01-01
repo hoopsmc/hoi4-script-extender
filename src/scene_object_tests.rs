@@ -121,6 +121,32 @@ fn script_ids_use_the_same_fixed_point_key_for_lookup_and_identity() {
 }
 
 #[test]
+fn three_actors_keep_distinct_poses_across_the_seam_and_on_arrival() {
+    let source = "scenes 1\ngrid 12 3\nrow 12:0\nrow 12:0\nrow 12:0\nscene flight\nfollow 120 0\ncarry 123\nactor 124 -2 -1\nactor 125 2 1\nat 11 1 1 100\nat 1 1 1 500\nreturn 100\nend";
+    let routes = parse(source, 12, 3).unwrap();
+    let route = &routes[0];
+    assert!(route.fits(12, 3));
+    let mut cast = Cast::new(route);
+    let mut stands = [Stand::new(), Stand::new(), Stand::new()];
+    assert_eq!(cast.0.len(), stands.len());
+    for (i, stand) in stands.iter_mut().enumerate() {
+        let id = (123 + i) as u32;
+        stand.object[1] = id as u64;
+        let entity = Entity::resolve(stand.object.as_mut_ptr() as usize, id, 77).unwrap();
+        for (ms, xs) in [(100, [11, 9, 1]), (350, [0, 10, 2]), (600, [1, 11, 3])] {
+            cast.0[i].advance(entity, &NATIVE, route, ms, [12, 3], false).unwrap();
+            assert_eq!(stand.object[6], xs[i] * 100_000);
+            assert_eq!(stand.object[7], [1, 0, 2][i] * 100_000);
+        }
+        assert!(cast.0[i].arrived);
+    }
+    assert!(!parse(&source.replace("-2 -1", "-2 -2"), 12, 3).unwrap()[0].fits(12, 3));
+    for bad in ["actor 123 0 0", "actor 124 0 0", "actor 134217851 0 0", "actor 0 0 0", "actor 42 0 x"] {
+        assert!(parse(&source.replace("actor 125 2 1", bad), 12, 3).is_err());
+    }
+}
+
+#[test]
 fn removal_reuse_and_incomplete_models_stop_before_native_calls() {
     let route = &parse("scenes 1\ngrid 12 1\nrow 12:0\nscene test\nfollow 120 0\ncarry 123\nat 1 0 1 100\nat 8 0 1 500\nreturn 100\nend",12,1).unwrap()[0];
     let mut stand = Stand::new();

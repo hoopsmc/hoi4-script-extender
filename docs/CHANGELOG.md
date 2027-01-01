@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0
+
+Windows x64, Hearts of Iron IV 1.20.3.0.bb4c (9926). Another game build leaves the extender off. Back up your saves before updating.
+
+[Longer films](../examples/scenes/README.md) run for up to ten minutes. Timed captions, narration and effects follow the scene clock, several models can travel with the camera and Skip stays in one place. The new trigger is `hse_feature_scene_cues`.
+
+[Camera paths](../examples/camera/README.md) support 1,024 shots across mods and files up to 8 MiB each. A bad path produces one log entry and leaves the other shots available. When two paths share a name, the first valid one wins. Version 0.2.0 [turns the whole camera off](../examples/camera/README.md#older-versions) above 64 paths.
+
+A [pause hold](../examples/event_controls/README.md#pause-while-a-window-is-open) waits for a choice for up to 120 real seconds. A [solo lesson](../examples/guide/README.md) can keep its pause longer and ask for it again after loading. Space and the pause button still work. Shared play is unverified.
+
+[A sound at a map position](../examples/event_controls/README.md#sound-at-a-place) plays through the game's own 3D audio.
+
+Loading a solo save now lifts a manual pause restriction.
+
+The examples for holding a speed and preventing a pause now set their flags directly. The effects with values in braces from 0.2.0 never worked, because the game does not pass values to a scripted effect.
+
+A first [portable tool for Linux and macOS](PLATFORMS.md) prepares interface and scripted effect changes as a separate local mod before launch. It runs none of the Windows features.
+
+Pause holds, timed lessons, sounds and film timing have passed tests without the game. Check [the ability list](ABILITIES.md) for what has been seen in a game.
+
+To update from an earlier version, close the game and run the 0.3.0 setup program or replace `winmm.dll` with the one in the ZIP.
+
 ## 0.2.0
 
 Updated the Windows x64 build for Hearts of Iron IV 1.20.3.0.bb4c (9926). A different game build leaves the extender off.

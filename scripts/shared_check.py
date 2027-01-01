@@ -37,7 +37,10 @@ def check(mod):
                     used.setdefault(name, place)
                     if name == "hse_feature_time":
                         notes.append(f"{place}: speed and pause commands stay off in a shared game. Date text can still appear")
-                    if name not in PICTURES and not name.startswith(("hse_feature_ground_", "hse_missing_")):
+                    if name == "hse_feature_pause_hold":
+                        notes.append(f"{place}: only the host sends pause orders. Keep the same hold flag on "
+                                     "all computers outside this condition. Visual mode leaves holds off")
+                    elif name not in PICTURES and not name.startswith(("hse_feature_ground_", "hse_missing_")):
                         notes.append(f"{place}: {name} is a rule and does nothing in a shared game")
                     elif answer == "yes":
                         notes.append(f"{place}: {name} stays no with hse-shared.txt. "

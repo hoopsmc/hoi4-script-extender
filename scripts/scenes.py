@@ -8,8 +8,14 @@ import struct
 import tempfile
 import warnings
 
+MAX_SECONDS = 600
 
-def parse(text, *, follows=None, captions=None, carried=None):
+
+def parse(text, *, follows=None, captions=None, carried=None, signals=None, actors=None):
+    if signals is None:
+        signals = {}
+    if actors is None:
+        actors = {}
     if follows is None:
         follows = {}
     if captions is None:
@@ -18,6 +24,7 @@ def parse(text, *, follows=None, captions=None, carried=None):
         carried = {}
     rows = (line.partition("#")[0].split() for line in text.removeprefix("\ufeff").splitlines())
     scenes = {}
+    callbacks = {}
     expected = "scenes 1"
     for line, row in enumerate(rows, 1):
         if not row:
@@ -35,7 +42,6 @@ def parse(text, *, follows=None, captions=None, carried=None):
             name = row[1]
             require(re.fullmatch(r"[a-z][a-z0-9_]{0,31}", name), "invalid scene name")
             require(name not in scenes, f"duplicate scene {name}")
-            require(len(scenes) < 32, "at most 32 scenes")
             legs, elapsed, cues = [], 0, []
             expected = "state, province or return"
         elif row[0] == "follow":
@@ -51,19 +57,45 @@ def parse(text, *, follows=None, captions=None, carried=None):
                     and re.fullmatch(r"[1-9][0-9]{0,9}", row[1]) and int(row[1]) < 2**31,
                     "put carry ENTITY_ID after follow and before the route")
             carried[name] = int(row[1])
-        elif row[0] in ("line", "look"):
-            require(len(row) == (3 if row[0] == "line" else 5), "invalid cue")
-            require(re.fullmatch(r"[0-9]*\.?[0-9]+", row[1]) and Decimal(row[1]) <= 20,
+            entity_keys = {(carried[name] * 100_000) & 0xffff_ffff}
+            require(0 not in entity_keys, "invalid scene entity")
+        elif row[0] == "actor":
+            require(name in carried and not legs and len(row) == 4
+                    and re.fullmatch(r"[1-9][0-9]{0,9}", row[1]) and int(row[1]) < 2**31
+                    and all(re.fullmatch(r"-?[0-9]{1,5}", v) and abs(int(v)) <= 65535 for v in row[2:]),
+                    "put actor ENTITY_ID DX DZ after carry and before the route")
+            entity, dx, dz = map(int, row[1:])
+            cast = actors.setdefault(name, {})
+            fixed_key = (entity * 100_000) & 0xffff_ffff
+            require(fixed_key and fixed_key not in entity_keys, "invalid or duplicate scene entity")
+            entity_keys.add(fixed_key)
+            cast[entity] = dx, dz
+        elif row[0] in ("line", "cue", "look"):
+            require(len(row) in {"line": (3, 4), "cue": (3,), "look": (5,)}[row[0]],
+                    "invalid cue")
+            require(re.fullmatch(r"[0-9]*\.?[0-9]+", row[1]) and Decimal(row[1]) <= MAX_SECONDS,
                     "invalid cue time")
             cues.append(Decimal(row[1]) * 1000)
             if row[0] == "line":
                 require(re.fullmatch(r"[a-zA-Z0-9_.-]+", row[2]), "invalid localisation key")
                 times = captions.setdefault(name, {})
                 at = int(cues[-1])
-                require(len(times) < 32 and at == cues[-1] and at not in times,
-                        "at most 32 distinct lines, timed in whole milliseconds")
+                require(at == cues[-1] and at not in times,
+                        "use distinct line times in whole milliseconds")
                 times[at] = row[2]
-            else:
+            if row[0] == "cue" or (row[0] == "line" and len(row) == 4):
+                key = row[-1]
+                require(re.fullmatch(r"[a-z][a-z0-9_]{0,31}", key), "invalid cue key")
+                at = int(cues[-1])
+                events = signals.setdefault(name, {})
+                require(at == cues[-1] and (at, key) not in events,
+                        "use distinct cues timed in whole milliseconds")
+                callback = f"hse_on_scene_cue_{name}_{key}"
+                other, other_key = callbacks.setdefault(callback, (name, key))
+                require((name, key) == (other, other_key),
+                        f"ambiguous {callback}: scene {other} cue {other_key} and scene {name} cue {key}")
+                events[at, key] = None
+            if row[0] == "look":
                 require(row[4] in ("dark","red","burned","frost","none") and
                         ((row[2] == "state" and re.fullmatch(r"[1-9][0-9]*", row[3])) or
                          (row[2] == "flag" and re.fullmatch(r"[a-z][a-z0-9_]{0,62}", row[3]))),
@@ -82,35 +114,42 @@ def parse(text, *, follows=None, captions=None, carried=None):
                         "follow needs at least two places")
             else:
                 require(not legs or legs[0][0][0] != "path", "path replaces the entire route")
-                if row[0] == "path":
+                if row[0] == "at":
+                    require(len(row) == (4 if name in follows else 5),
+                            "use at X Z ZOOM SECONDS or at X Z SECONDS after follow")
+                    require(all(re.fullmatch(r"[0-9]{1,5}", v) and int(v) < 65536 for v in row[1:3]),
+                            "expected whole map coordinates in 0..65535")
+                    target = (int(row[1]), int(row[2]))
+                    row = ["at", target, "1" if name in follows else row[3], row[-1]]
+                elif row[0] == "path":
                     require(not legs and len(row) == (2 if name in follows else 3),
                             "use path SECONDS ZOOM or path SECONDS after follow")
                     row = ["path", "0", "1" if name in follows else row[2], row[1]]
                 elif name in follows:
                     require(len(row) == 3, "use target and seconds with follow, omit zoom")
                     row.insert(2, "1")
-                require(len(row) == 4 and row[0] in ("state", "province", "flag", "path"),
-                        "expected state, province or flag, then target, zoom and seconds")
-                require(len(legs) < 64, "at most 64 places")
+                require(len(row) == 4 and row[0] in ("state", "province", "flag", "path", "at"),
+                        "expected state, province, flag, path or at")
                 if row[0] == "flag":
                     require(re.fullmatch(r"[a-z][a-z0-9_]{0,62}", row[1]), "invalid state flag")
-                elif row[0] != "path":
+                elif row[0] in ("state", "province"):
                     require(re.fullmatch(r"[1-9][0-9]*", row[1]), "expected positive ID")
                 require(re.fullmatch(r"[0-9]*\.?[0-9]+", row[2])
                         and Decimal("0.5") <= Decimal(row[2]) <= 3, "zoom must be 0.5 to 3.0")
             require(re.fullmatch(r"[0-9]*\.?[0-9]+", row[-1]), "expected decimal seconds")
             seconds = Decimal(row[-1])
-            require(Decimal("0.1") <= seconds <= 20, "duration must be 0.1 to 20 seconds")
+            require(Decimal("0.1") <= seconds <= MAX_SECONDS, "duration must be 0.1 to 600 seconds")
             whole, _, fraction = row[-1].partition(".")
             require(len(fraction.rstrip("0")) <= 3, "duration must use whole milliseconds")
             ms = int(whole or 0) * 1000 + int((fraction + "000")[:3])
             elapsed += ms
-            require(elapsed <= 20000, "scene exceeds 20 seconds including return")
+            require(elapsed <= MAX_SECONDS * 1000, "scene exceeds 600 seconds including return")
             if returning:
                 scenes[name] = legs, ms
                 expected = "end"
             else:
-                legs.append(((row[0], row[1] if row[0] == "flag" else int(row[1])), row[2], ms))
+                target = row[1] if row[0] in ("flag", "at") else int(row[1])
+                legs.append(((row[0], target), row[2], ms))
     if expected != "scene" or not scenes:
         raise ValueError(f"expected {expected} before end of file")
     return scenes
@@ -188,7 +227,7 @@ def map_files(game, mod, targets, state_of=None, province_stops=None):
             raise ValueError("state flags need a map with at least one state")
     for target in sorted(targets):
         kind, number = target
-        if kind in ("flag", "path"):
+        if kind in ("flag", "path", "at"):
             continue
         group = states.get(number) if kind == "state" else {number}
         if not group or kind == "state" and number >= 20000:
@@ -197,7 +236,7 @@ def map_files(game, mod, targets, state_of=None, province_stops=None):
     return source("definition.csv"), source("provinces.bmp"), groups
 
 
-def pixels(definition, bitmap, needed, state_of=None, grid=None):
+def pixels(definition, bitmap, needed, state_of=None, grid=None, *, pins=()):
     colours, points, owners = {}, {}, {}
     with definition.open(encoding="utf-8-sig", errors="replace") as stream:
         for line, raw in enumerate(stream, 1):
@@ -229,6 +268,9 @@ def pixels(definition, bitmap, needed, state_of=None, grid=None):
             raise ValueError(f"{bitmap}: expected an uncompressed 24-bit BMP")
         if not (1 <= width <= 65536 and 1 <= abs(height) <= 65536):
             raise ValueError(f"{bitmap}: invalid map dimensions")
+        for x, z in sorted(pins):
+            if not (0 <= x < width and 0 <= z < abs(height)):
+                raise ValueError(f"at {x} {z} outside the {width} by {abs(height)} map")
         stride = (width * 3 + 3) & ~3
         if grid is not None:
             unknown = state_of.keys() - set(owners.values())
@@ -319,8 +361,9 @@ def caption_text(mod, keys, language):
 
 def compile_recipe(text, game, mod, language="english", *, translations=None):
     """Compile against the map. Generators may pass plain, unencoded captions by key."""
-    follows, captions, carried = {}, {}, {}
-    scenes = parse(text, follows=follows, captions=captions, carried=carried)
+    follows, captions, carried, signals, actors = {}, {}, {}, {}, {}
+    scenes = parse(text, follows=follows, captions=captions, carried=carried,
+                   signals=signals, actors=actors)
     keys = {k for lines in captions.values() for k in lines.values()}
     if translations is None:
         words = caption_text(mod, keys, language)
@@ -333,7 +376,8 @@ def compile_recipe(text, game, mod, language="english", *, translations=None):
     grid = [] if follows else None
     province_stops = {}
     definition, bitmap, groups = map_files(game, mod, targets, state_of, province_stops)
-    width, points = pixels(definition, bitmap, set().union(*groups.values()), state_of, grid)
+    pins = (point for kind, point in targets if kind == "at")
+    width, points = pixels(definition, bitmap, set().union(*groups.values()), state_of, grid, pins=pins)
     centres = {key: centre(width, [points[p] for p in group]) for key, group in groups.items()}
     lines = ["scenes 1"]
     if grid:
@@ -348,14 +392,22 @@ def compile_recipe(text, game, mod, language="english", *, translations=None):
             lines.append(f"follow {height} {distance}")
         if name in carried:
             lines.append(f"carry {carried[name]}")
+        for entity, (dx, dz) in actors.get(name, {}).items():
+            lines.append(f"actor {entity} {dx} {dz}")
         for at, key in sorted(captions.get(name, {}).items()):
             lines.append(f"line {at} {words[key]}")
+        for at, key in sorted(signals.get(name, {}), key=lambda event: event[0]):
+            lines.append(f"cue {at} {key}")
         for place, zoom, ms in legs:
             if place[0] == "path":
                 lines.append(f"path {zoom} {ms}")
                 continue
             if place[0] == "flag":
                 lines.append(f"flag {place[1]} {zoom} {ms}")
+                continue
+            if place[0] == "at":
+                x, z = place[1]
+                lines.append(f"at {x} {z} {zoom} {ms}")
                 continue
             x, z = centres[place]
             state = place[1] if place[0] == "state" else province_stops.get(place[1])

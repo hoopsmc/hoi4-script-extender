@@ -3,6 +3,8 @@
 
 #[path = "camera_path.rs"]
 pub mod path;
+#[path = "camera_effects.rs"]
+pub(crate) mod effects;
 #[cfg(feature = "scene")]
 #[path = "scene.rs"]
 pub(crate) mod scene;
@@ -19,10 +21,13 @@ mod scene_object;
 #[path = "scene_path.rs"]
 mod scene_path;
 
+#[path = "local_player.rs"]
+pub(crate) mod local_player;
+
 use crate::build_table::{Build, Code, code};
 use crate::events::{self, Who};
 use crate::memory::{self, read};
-use crate::{flags, hour, log, moments};
+use crate::{flags, hour, log};
 use path::{Plan, Track};
 use std::io::Read;
 use std::path::PathBuf;
@@ -71,6 +76,7 @@ pub const PLACES: &[Places] = &[Places {
     project: code(0x19463d0, 0x1030_5862_f92f_87ea),
     wrap: code(0x1946970, 0x5d53_81e9_42f0_eae9),
     checks: &[
+        local_player::CHECK,
         code(0x2652d9, 0x74fa_bea7_f51f_f257),
         code(0x26533a, 0x1373_4578_79e4_d050),
         code(0x2653a3, 0xa081_fd9e_6c71_e585),
@@ -109,7 +115,7 @@ struct Host {
 
 static HOST: Mutex<Option<Host>> = Mutex::new(None);
 static ORIGINAL: AtomicUsize = AtomicUsize::new(0);
-static PATHS: OnceLock<Result<Plan, String>> = OnceLock::new();
+static PATHS: OnceLock<Plan> = OnceLock::new();
 static SHOT: Mutex<Option<Playback>> = Mutex::new(None);
 // At most one path can start in a given hour. Zero means no active shot.
 // The game can run another callback during a move or a pause change.
@@ -117,24 +123,33 @@ static HOUR: AtomicUsize = AtomicUsize::new(0);
 static PLAYING: AtomicUsize = AtomicUsize::new(0);
 static HAND_BACK: AtomicBool = AtomicBool::new(false);
 
-fn read_paths(folders: &[PathBuf]) -> Result<Plan, String> {
-    let mut files = Vec::new();
+fn read_paths(folders: &[PathBuf]) -> Plan {
+    let mut plan = Plan::default();
     for folder in folders {
+        let report = |why: String| {
+            let name = folder.file_name().unwrap_or_default().to_string_lossy();
+            log::line(&format!("camera: {name}/hse/camera.txt, {why}"));
+        };
         let file = match std::fs::File::open(folder.join("hse/camera.txt")) {
             Ok(f) => f,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(_) => return Err("unreadable camera file".into()),
+            Err(_) => {
+                report("unreadable file".into());
+                continue;
+            }
         };
-        if files.len() == 64 {
-            return Err("too many camera files".into());
-        }
         let mut text = String::new();
-        file.take(path::MAX_BYTES as u64 + 1)
+        if file
+            .take(path::MAX_BYTES as u64 + 1)
             .read_to_string(&mut text)
-            .map_err(|_| "invalid camera file")?;
-        files.push(text);
+            .is_err()
+        {
+            report("invalid camera file".into());
+            continue;
+        }
+        plan.read(&text, report);
     }
-    Plan::parse(files.iter().map(String::as_str))
+    plan
 }
 
 pub fn select(folders: &[PathBuf]) {
@@ -142,19 +157,15 @@ pub fn select(folders: &[PathBuf]) {
     scene::select(folders);
     PATHS.get_or_init(|| {
         let paths = read_paths(folders);
-        match &paths {
-            Err(why) => log::line(&format!("camera stays off: {why}")),
-            Ok(p) if !p.tracks.is_empty() => {
-                log::line(&format!("camera: {} paths", p.tracks.len()));
-            }
-            _ => {}
+        if !paths.tracks.is_empty() {
+            log::line(&format!("camera: {} paths", paths.tracks.len()));
         }
         paths
     });
 }
 
 fn plan() -> Option<&'static Plan> {
-    PATHS.get()?.as_ref().ok().filter(|p| !p.tracks.is_empty())
+    PATHS.get().filter(|p| !p.tracks.is_empty())
 }
 
 pub(crate) fn enabled() -> bool {
@@ -360,23 +371,15 @@ unsafe fn after_hour(base: usize, build: &Build, single: bool) {
         unsafe { flags::clear(base, build, global, flag.token) };
         stop = true;
     }
-    // Keep a country as ROOT for the completion on_action.
-    let Some(game) = read::<usize>(base + build.game_state).filter(|v| *v != 0) else {
-        return;
-    };
-    let Ok(layout) = moments::places(crate::war_goals::BUILDS, build.sha256) else {
-        return;
-    };
+    // AI orders must neither start a shot nor cancel the player's request.
     let mut request = None;
-    for country in moments::pointers(game + layout.country_list, game + layout.country_count) {
-        let store = read::<usize>(country + layout.country_flags).unwrap_or(0);
+    if let Some((tag, store)) = local_player::player_flags(base, build, &mut None) {
         for f in flags::ours(base, build, store) {
             let Some(name) = f.name.strip_prefix(PLAY) else {
                 continue;
             };
             unsafe { flags::clear(base, build, store, f.token) };
-            let tag = read::<i32>(country + layout.country_tag).unwrap_or(0);
-            if request.is_some() || tag <= 0 {
+            if request.is_some() {
                 stop = true;
             }
             request = Some((tag, plan.tracks.get_key_value(name)));
@@ -429,7 +432,7 @@ unsafe fn after_hour(base: usize, build: &Build, single: bool) {
     }
     let earliest = now + Duration::from_millis(wait.into());
     let Some(deadline) = deadline_for(earliest, previous, track.duration_ms()) else {
-        log::line("camera: replacement would exceed 20 seconds");
+        log::line("camera: replacement would exceed 600 seconds");
         return;
     };
     let mut shot = Shot {
@@ -603,15 +606,22 @@ impl Shot {
 }
 
 unsafe extern "system" fn update(screen: usize, b: usize, c: usize, d: usize) -> usize {
+    effects::around(screen, || update_camera(screen, b, c, d))
+}
+
+fn update_camera(screen: usize, b: usize, c: usize, d: usize) -> usize {
     let original = unsafe { std::mem::transmute::<usize, Update>(ORIGINAL.load(SeqCst)) };
     let returning = HAND_BACK.load(SeqCst);
     let result = unsafe { original(screen, b, c, d) };
+    crate::time::pause_hold::frame(screen);
     #[cfg(feature = "scene")]
     if scene::frame(screen) {
         return result;
     }
     #[cfg(feature = "scene")]
-    scene_object::frame(screen);
+    {
+        scene_object::frame(screen);
+    }
     if returning {
         HAND_BACK.store(false, SeqCst);
         return result;
@@ -728,14 +738,30 @@ pub unsafe fn uninstall() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn several_hundred_paths_load_from_one_mod_file() {
+        let mod_folder = std::env::temp_dir().join(format!("hse-paths-{}", std::process::id()));
+        std::fs::create_dir_all(mod_folder.join("hse")).unwrap();
+        let mut text = String::from("camera 1\n");
+        for n in 0..500 {
+            text.push_str(&format!("path tour_{n}\nat 1 2\npan 1000 3 4\nhold 30000\nend\n"));
+        }
+        std::fs::write(mod_folder.join("hse/camera.txt"), &text).unwrap();
+        let plan = super::read_paths(std::slice::from_ref(&mod_folder));
+        std::fs::remove_dir_all(mod_folder).unwrap();
+        // Above the 64 paths, 64 KiB and 20 seconds of 0.2.0.
+        assert!(text.len() > 16 * 1024);
+        assert_eq!(plan.tracks.len(), 500);
+        assert!(plan.tracks.contains_key("tour_499"));
+    }
     use super::*;
 
     #[test]
     fn replacing_an_active_shot_never_extends_its_deadline() {
         let start = Instant::now();
-        let first = deadline_for(start, None, 18_000);
-        let later = start + Duration::from_secs(17);
-        assert_eq!(first, Some(start + Duration::from_secs(20)));
+        let first = deadline_for(start, None, 598_000);
+        let later = start + Duration::from_secs(597);
+        assert_eq!(first, Some(start + Duration::from_secs(600)));
         assert_eq!(deadline_for(later, first, 3_000), first);
         assert_eq!(deadline_for(later, first, 3_001), None);
     }

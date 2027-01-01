@@ -209,6 +209,13 @@
      "state": "experimental, pending a game check"
     },
     {
+     "what": "Play a spatial sound effect at a map position",
+     "script": "`set_global_flag = { flag = hse_sound_x value = 2817 }`, the same with `hse_sound_z`, then `set_global_flag = hse_sound_at_bells_big_ben_normal`",
+     "trigger": "hse_feature_positioned_sound",
+     "notes": "Use a one-shot 3D effect with a falloff curve. The camera chooses the nearest copy of the map at the seam. Private games only",
+     "state": "experimental, pending a game check"
+    },
+    {
      "what": "Light the map around the pointer",
      "script": "`set_country_flag = { flag = hse_cursor_light value = 210 days = 7 }`",
      "trigger": "hse_feature_cursor_light",
@@ -253,7 +260,7 @@
      "what": "Temporarily prevent manual pausing",
      "script": "`set_global_flag = { flag = hse_no_pause value = 1 days = 3 }`",
      "trigger": "hse_feature_no_pause",
-     "notes": "Only the pause key and button are affected. Unpause, automatic pauses and menus still work. Clear the flag to end early",
+     "notes": "Only the pause key and button are affected while running. Unpause, automatic pauses and menus still work. Loading a private save clears this restriction. See `examples/event_controls`",
      "state": "experimental, pending a game check"
     },
     {
@@ -322,32 +329,50 @@
    ]
   },
   {
-   "group": "Optional builds",
-   "about": "Check the feature trigger before starting an effect. Supply its fallback file from the matching example. The scene build includes the camera. Campaign memory requires a separate build.",
+   "group": "Films, cameras and lessons",
+   "about": "Check the feature trigger before starting an effect. Supply its fallback file from the matching example. The download contains everything here except campaign memory, which needs your own build.",
    "abilities": [
     {
      "what": "Visit a list of places and return to the original view",
-     "script": "`set_country_flag = hse_scene_play_outbreak` on a human country. Supply `hse/scenes.txt`",
+     "script": "`set_country_flag = hse_scene_play_outbreak` on the local player. Supply `hse/scenes.txt`",
      "trigger": "hse_feature_scene",
-     "build_feature": "scene",
-     "notes": "Build with `--features scene`. Up to 20 real seconds including the return. Listen for `hse_on_scene_finished_outbreak` and `hse_on_scene_skipped_outbreak`. The mod supplies the event and fallback. See `examples/scenes`",
+     "notes": "Up to 600 real seconds including the return. Listen for `hse_on_scene_finished_outbreak` and `hse_on_scene_skipped_outbreak`. The mod supplies the event and fallback. See `examples/scenes`",
      "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Time narration and effects while moving several models",
+     "script": "`effect hse_mail_escort = yes` in the [Air Mail example](../examples/object/README.md)",
+     "trigger": "hse_feature_scene_cues",
+     "notes": "Use `line 4 caption voice`, `cue 8 thunder` and `actor 7124 -12 -8`. The requesting country handles each cue. Skip drops future cues. The game owns any sound already playing.",
+     "state": "tested without the game"
     },
     {
      "what": "Carry a map model along the camera route",
      "script": "Create a scripted entity with a unique id. Add `carry 7123` below `follow 160 24` in the scene recipe",
      "trigger": "hse_feature_scene",
-     "build_feature": "scene",
      "notes": "The mod owns the model and its animation. The campaign saves its pose. A scene can report selected stops and state crossings. See [Air Mail](../examples/object/README.md)",
      "state": "experimental, pending a game check"
     },
     {
      "what": "Play a camera path",
-     "script": "`set_country_flag = hse_camera_play_<path>` or `set_global_flag = hse_camera_stop`",
+     "script": "`set_country_flag = hse_camera_play_<path>` on the local player or `set_global_flag = hse_camera_stop`",
      "trigger": "hse_feature_camera",
-     "build_feature": "camera",
-     "notes": "Declare shots in `hse/camera.txt`. A country can use `hse_on_camera_finished` or `hse_on_camera_finished_<path>` to start the next scene. See `examples/camera`",
+     "notes": "Declare up to 1,024 shots across mods in `hse/camera.txt`. A bad path is skipped individually. A country can use `hse_on_camera_finished` or `hse_on_camera_finished_<path>` to start the next scene. See `examples/camera`",
      "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Keep a solo lesson paused across a save",
+     "script": "While holding `hse_pause_hold`, `set_country_flag = hse_guide_pause` for the player. Clear it on exit",
+     "trigger": "hse_feature_guide_pause",
+     "notes": "Windows 9926. No two-minute timeout for a marked lesson. Space and the pause button win. A queued window for the same player gets a fresh two minutes. See [Guide](../examples/guide/README.md)",
+     "state": "experimental, pending a game check"
+    },
+    {
+     "what": "Pause until a window closes",
+     "script": "`set_global_flag = { flag = hse_pause_hold value = 3 }` and `clr_global_flag = hse_pause_hold`",
+     "trigger": "hse_feature_pause_hold",
+     "notes": "Reasons 1 to 9. Releases its own pause on clear or after 120 real seconds. Manual control wins. Only the host sends orders in shared play. See `examples/event_controls`",
+     "state": "experimental, pending a game check. Shared play unverified"
     },
     {
      "what": "Recall a choice in a later campaign",

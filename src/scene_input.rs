@@ -21,7 +21,8 @@ static ACTIVE: AtomicUsize = AtomicUsize::new(0);
 static ESCAPE_HELD: AtomicUsize = AtomicUsize::new(0);
 static SKIP_PRESSED: AtomicUsize = AtomicUsize::new(0);
 static ARMED_AT: AtomicU64 = AtomicU64::new(0);
-const LAST_RESORT: Duration = Duration::from_secs(25);
+const MAX_MS: u64 = super::path::MAX_MS as u64;
+const LAST_RESORT: Duration = Duration::from_millis(MAX_MS + 5_000);
 
 fn revoke(id: usize) {
     let _ = ACTIVE.compare_exchange(id, 0, SeqCst, SeqCst);
@@ -117,8 +118,7 @@ fn attached(id: usize, window: HWND) -> bool {
 fn within_limit(elapsed_ms: u64, escape_held: bool) -> bool {
     // After Skip the game already has every other control. Keep consuming just
     // this Escape through key-up, bounded by the original watchdog deadline.
-    let limit = if escape_held { LAST_RESORT } else { Duration::from_secs(20) };
-    elapsed_ms < limit.as_millis() as u64
+    elapsed_ms < if escape_held { LAST_RESORT.as_millis() as u64 } else { MAX_MS }
 }
 
 fn on_time(id: usize) -> bool {
@@ -215,7 +215,7 @@ unsafe extern "system" fn filter(
         }
         message(&ESCAPE_HELD, id, msg, w)
     } else {
-        // The last frame of a 20 s route may still need to report completion.
+        // The last frame of a ten-minute route may still need to report completion.
         // Stop filtering immediately, even when no more frames arrive.
         unsafe { RemoveWindowSubclass(window, Some(filter), id) };
         if inside(window) {
@@ -259,28 +259,35 @@ pub(super) struct Guard {
     _timer: Sender<()>,
 }
 
+// Also used by the lesson pointer, which never captures or consumes input.
+pub(super) fn focused_window() -> Option<HWND> {
+    let window = unsafe { GetForegroundWindow() };
+    let thread = unsafe { GetCurrentThreadId() };
+    let mut owner = 0;
+    let mut gui: GUITHREADINFO = unsafe { std::mem::zeroed() };
+    gui.cbSize = size_of::<GUITHREADINFO>() as u32;
+    if window.is_null()
+        || unsafe { GetWindowThreadProcessId(window, &mut owner) } != thread
+        || owner != std::process::id()
+        || unsafe { GetGUIThreadInfo(thread, &mut gui) } == 0
+        || gui.hwndActive != window
+        || gui.hwndFocus != window
+        || !gui.hwndCapture.is_null()
+        || !gui.hwndCaret.is_null()
+        || !gui.hwndMenuOwner.is_null()
+        || !gui.hwndMoveSize.is_null()
+    {
+        return None;
+    }
+    Some(window)
+}
+
 impl Guard {
     pub(super) fn arm() -> Result<Self, &'static str> {
         let started = Instant::now();
         let ticks = unsafe { GetTickCount64() };
-        let window = unsafe { GetForegroundWindow() };
+        let window = focused_window().ok_or("game window busy or unavailable")?;
         let thread = unsafe { GetCurrentThreadId() };
-        let mut owner = 0;
-        let mut gui: GUITHREADINFO = unsafe { std::mem::zeroed() };
-        gui.cbSize = size_of::<GUITHREADINFO>() as u32;
-        if window.is_null()
-            || unsafe { GetWindowThreadProcessId(window, &mut owner) } != thread
-            || owner != std::process::id()
-            || unsafe { GetGUIThreadInfo(thread, &mut gui) } == 0
-            || gui.hwndActive != window
-            || gui.hwndFocus != window
-            || !gui.hwndCapture.is_null()
-            || !gui.hwndCaret.is_null()
-            || !gui.hwndMenuOwner.is_null()
-            || !gui.hwndMoveSize.is_null()
-        {
-            return Err("game window busy or unavailable");
-        }
         let id = NEXT.fetch_add(1, SeqCst);
         if id == 0 || ACTIVE.compare_exchange(0, id, SeqCst, SeqCst).is_err() {
             cancel();
@@ -449,7 +456,7 @@ mod tests {
     }
 
     #[test]
-    fn held_escape_across_the_twenty_second_limit() {
+    fn held_escape_across_the_ten_minute_limit() {
         let held = AtomicUsize::new(0);
         let key = usize::from(VK_ESCAPE);
         let send = |ms, msg, w| {
@@ -459,15 +466,16 @@ mod tests {
                 Action::Pass
             }
         };
-        assert_eq!(send(19_400, WM_KEYDOWN, key), Action::Escape);
-        assert_eq!(send(20_050, WM_KEYDOWN, key), Action::Eat, "late Escape repeat");
-        assert_eq!(send(20_070, WM_CHAR, key), Action::Eat);
-        assert_eq!(send(20_090, WM_LBUTTONDOWN, 1), Action::Pass);
-        assert_eq!(send(20_100, WM_KEYDOWN, b'X' as usize), Action::Pass);
-        assert_eq!(send(20_200, WM_KEYUP, key), Action::Release);
-        assert!(!within_limit(20_000, false));
-        assert!(within_limit(24_999, true));
-        assert!(!within_limit(25_000, true));
+        assert_eq!(send(599_999, WM_KEYDOWN, key), Action::Escape);
+        assert_eq!(send(600_050, WM_KEYDOWN, key), Action::Eat, "late Escape repeat");
+        assert_eq!(send(600_070, WM_CHAR, key), Action::Eat);
+        assert_eq!(send(600_090, WM_LBUTTONDOWN, 1), Action::Pass);
+        assert_eq!(send(600_100, WM_KEYDOWN, b'X' as usize), Action::Pass);
+        assert_eq!(send(600_200, WM_KEYUP, key), Action::Release);
+        assert!(within_limit(20_000, false));
+        assert!(!within_limit(600_000, false));
+        assert!(within_limit(604_999, true));
+        assert!(!within_limit(605_000, true));
     }
 
     #[test]

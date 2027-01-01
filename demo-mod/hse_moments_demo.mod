@@ -1,4 +1,4 @@
-version="0.2.0"
+version="0.3.0"
 name="HOI4 Script Extender Moments Demo"
 path="mod/hse_moments_demo"
 tags={ "Utilities" }

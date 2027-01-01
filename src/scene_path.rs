@@ -1,6 +1,7 @@
 //! Compiled map scenes, sampled in real milliseconds from the player's saved view.
 
-use std::collections::BTreeMap;
+use super::path::MAX_MS;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
 #[path = "scene_follow.rs"]
@@ -23,6 +24,34 @@ struct Knot {
     target: Option<Pose>,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Actor {
+    pub id: i32,
+    pub dx: i32,
+    pub dz: i32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Signal {
+    Enter(i32),
+    Step(i32),
+    Cue(Arc<str>),
+}
+
+fn cue_callback(scene: &str, key: &str) -> String {
+    format!("hse_on_scene_cue_{scene}_{key}")
+}
+
+impl Signal {
+    pub(super) fn callback(&self, scene: &str) -> (String, Option<i32>) {
+        match self {
+            Self::Enter(id) => (format!("hse_on_scene_enter_{scene}"), Some(*id)),
+            Self::Step(id) => (format!("hse_on_scene_step_{scene}"), Some(*id)),
+            Self::Cue(key) => (cue_callback(scene, key), None),
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct Scene {
     pub name: String,
@@ -33,6 +62,8 @@ pub(crate) struct Scene {
     pub(crate) path_flag: Option<String>,
     pub(crate) carry: Option<i32>,
     captions: BTreeMap<u32, Arc<str>>,
+    cues: Vec<(u32, Arc<str>)>,
+    pub(super) actors: Vec<Actor>,
 }
 
 fn caption(s: &str) -> Option<Arc<str>> {
@@ -79,7 +110,8 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
     if !matches!(rows.next(), Some((_, fields)) if fields == ["scenes", "1"]) {
         return Err("expected scenes 1".into());
     }
-    let mut scenes: Vec<Scene> = Vec::new();
+    let mut scenes = Vec::new();
+    let mut names = BTreeSet::new();
     let mut points = Arc::new(BTreeMap::new());
     let mut grid = None;
     while let Some((line, fields)) = rows.next() {
@@ -110,15 +142,12 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
         let ["scene", name] = fields[..] else {
             return Err(format!("line {line}: expected scene <name>"));
         };
-        if scenes.len() == 32 {
-            return Err(format!("line {line}: at most 32 scenes"));
-        }
         if name.len() > 32
             || !name.starts_with(|c: char| c.is_ascii_lowercase())
             || !name
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-            || scenes.iter().any(|scene| scene.name == name)
+            || !names.insert(name)
         {
             return Err(format!("line {line}: invalid or duplicate scene name"));
         }
@@ -133,6 +162,10 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
         let mut path_flag = None;
         let mut carry = None;
         let mut captions = BTreeMap::new();
+        let mut cues = Vec::new();
+        let mut seen_cues = BTreeSet::new();
+        let mut actors = Vec::new();
+        let mut actor_ids = BTreeSet::new();
         loop {
             let (line, mut fields) = rows
                 .next()
@@ -153,15 +186,46 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
                 ["line", at, words] if knots.len() == 1 => {
                     let at = integer(at).ok_or("invalid caption time")?;
                     let words = caption(words).ok_or("invalid plain caption")?;
-                    if captions.len() == 32 || captions.insert(at, words).is_some() {
-                        return Err(format!("line {line}: too many or duplicate captions"));
+                    if captions.insert(at, words).is_some() {
+                        return Err(format!("line {line}: duplicate caption time"));
                     }
+                    continue;
+                }
+                ["cue", at, key] if knots.len() == 1 => {
+                    let at = integer(at).ok_or("invalid cue time")?;
+                    if key.len() > 32
+                        || !key.starts_with(|c: char| c.is_ascii_lowercase())
+                        || !key.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+                        || !seen_cues.insert((at, key))
+                    {
+                        return Err(format!("line {line}: invalid or duplicate cue"));
+                    }
+                    cues.push((at, Arc::from(key)));
+                    continue;
+                }
+                ["actor", id, dx, dz] if knots.len() == 1 && carry.is_some() => {
+                    let id = integer(id)
+                        .filter(|n| (1..=i32::MAX as u32).contains(n))
+                        .ok_or("invalid actor id")? as i32;
+                    // The engine indexes entities by the low 32 bits of their
+                    // fixed-point key. Even distinct script numbers can alias.
+                    let key = (id as u32).wrapping_mul(100_000);
+                    if key == 0 || !actor_ids.insert(key) {
+                        return Err(format!("line {line}: duplicate scene entity"));
+                    }
+                    let offset = |s: &str| s.parse::<i32>().ok()
+                        .filter(|n| (-65535..=65535).contains(n)).ok_or("invalid actor offset");
+                    actors.push(Actor { id, dx: offset(dx)?, dz: offset(dz)? });
                     continue;
                 }
                 ["carry", id] if knots.len() == 1 && follow.is_some() && carry.is_none() => {
                     let id = integer(id)
                         .filter(|n| (1..=i32::MAX as u32).contains(n))
                         .ok_or("invalid entity id")?;
+                    let key = id.wrapping_mul(100_000);
+                    if key == 0 || !actor_ids.insert(key) {
+                        return Err(format!("line {line}: invalid scene entity"));
+                    }
                     carry = Some(id as i32);
                     continue;
                 }
@@ -186,8 +250,7 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
                     continue;
                 }
                 ["flag", key, zoom, duration] => {
-                    if knots.len() > 64
-                        || points.is_empty()
+                    if points.is_empty()
                         || key.len() > 63
                         || !key.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
                         || !key
@@ -212,9 +275,6 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
                     )
                 }
                 ["at", x, z, zoom, duration] => {
-                    if knots.len() > 64 {
-                        return Err(format!("line {line}: at most 64 waypoints"));
-                    }
                     let coord = |s, bound| {
                         integer(s)
                             .filter(|v| *v < bound)
@@ -242,11 +302,11 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
                 }
             };
             elapsed += integer(duration)
-                .filter(|ms| (100..=20_000).contains(ms))
-                .ok_or_else(|| format!("line {line}: expected 100..20000 ms"))?;
-            if elapsed > 20_000 {
+                .filter(|ms| (100..=MAX_MS).contains(ms))
+                .ok_or_else(|| format!("line {line}: expected 100..600000 ms"))?;
+            if elapsed > MAX_MS {
                 return Err(format!(
-                    "line {line}: scene exceeds 20 seconds including return"
+                    "line {line}: scene exceeds 600 seconds including return"
                 ));
             }
             knots.push(Knot {
@@ -261,6 +321,9 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
         }
         if !matches!(rows.next(), Some((_, fields)) if fields == ["end"]) {
             return Err(format!("{name}: expected end immediately after return"));
+        }
+        if cues.iter().any(|(at, _)| *at >= elapsed) {
+            return Err(format!("{name}: cue after the end"));
         }
         if captions.keys().any(|&at| at >= elapsed) {
             return Err(format!("{name}: caption after the end"));
@@ -282,6 +345,8 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
             path_flag,
             carry,
             captions,
+            cues,
+            actors,
         });
     }
     if scenes.is_empty() {
@@ -290,7 +355,39 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
     Ok(scenes)
 }
 
+// A scene name and a cue key can both contain underscores. Check the actual
+// on-action names once, across all mods, before exposing the scene feature.
+pub(super) fn check_cue_names<'a>(scenes: impl Iterator<Item = &'a Scene>) -> Result<(), String> {
+    let mut owners = BTreeMap::new();
+    for scene in scenes {
+        for (_, key) in &scene.cues {
+            let name = cue_callback(&scene.name, key);
+            let pair = (scene.name.as_str(), key.as_ref());
+            let (other, other_key) = *owners.entry(name).or_insert(pair);
+            if pair != (other, other_key) {
+                return Err(format!(
+                    "ambiguous {}: scene {other} cue {other_key} and scene {} cue {key}",
+                    cue_callback(&scene.name, key), scene.name
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 impl Scene {
+    // Stable ordering preserves recipe order for cues sharing an instant. Each
+    // request gets its own queue. Skipping drops the unfired tail with the movie.
+    pub(super) fn schedule(&self, entries: Vec<(u32, i32)>) -> VecDeque<(u32, Signal)> {
+        let mut signals: Vec<_> = entries.into_iter()
+            .map(|(ms, id)| (ms, Signal::Enter(id)))
+            .chain(self.steps().map(|(ms, id)| (ms, Signal::Step(id))))
+            .chain(self.cues.iter().map(|(ms, key)| (*ms, Signal::Cue(key.clone()))))
+            .collect();
+        signals.sort_by_key(|s| s.0);
+        signals.into()
+    }
+
     pub(crate) fn caption(&self, ms: u32) -> Option<Arc<str>> {
         self.captions
             .range(..=ms)
@@ -305,8 +402,7 @@ impl Scene {
         let count = order.len();
         let leg = self.knots.get(1)?;
         if count < if self.follow.is_some() { 2 } else { 1 }
-            || count > 64
-            || leg.ms < count as u32 * 100
+            || count > (leg.ms / 100) as usize
         {
             return None;
         }
@@ -319,7 +415,7 @@ impl Scene {
             }
             let &[x, z] = self.points.get(&id)?;
             path.knots.push(Knot {
-                ms: leg.ms * (index as u32 + 1) / count as u32,
+                ms: (u64::from(leg.ms) * (index as u64 + 1) / count as u64) as u32,
                 target: Some(Pose {
                     x: x as f32,
                     z: z as f32,
@@ -365,11 +461,18 @@ impl Scene {
             k.ms = elapsed;
             true
         });
+        // An absent optional stop can shorten a legacy route. Never dispatch
+        // a caption, voice or action at or beyond the resolved end.
+        path.captions.retain(|at, _| *at < elapsed);
+        path.cues.retain(|(at, _)| *at < elapsed);
         path.duration_ms = elapsed;
         (path.knots.len() >= if path.follow.is_some() { 4 } else { 3 }).then_some(path)
     }
 
     pub(crate) fn fits(&self, width: u32, height: u32) -> bool {
+        let (low, high) = self.actors.iter().fold((0, 0), |(lo, hi), actor| {
+            (lo.min(actor.dz), hi.max(actor.dz))
+        });
         self.follow
             .as_ref()
             .is_none_or(|f| f.grid.matches(width, height))
@@ -377,7 +480,8 @@ impl Scene {
                 .knots
                 .iter()
                 .filter_map(|k| k.target)
-                .all(|p| p.x < width as f32 && p.z < height as f32)
+                .all(|p| p.x < width as f32 && p.z + low as f32 >= 0.
+                    && p.z + (high as f32) < height as f32)
     }
 
     pub(crate) fn sample(&self, ms: u32, start: Pose, width: u32) -> Pose {
@@ -391,6 +495,48 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn distinct_mods_must_not_share_a_cue_callback() {
+        let route = |head| parse(&format!("scenes 1\n{head}\nat 1 1 1 1000\nreturn 1000\nend"), 4, 4).unwrap();
+        let first = route("scene a_b\ncue 0 c\ncue 500 c");
+        let second = route("scene a\ncue 0 b_c");
+        assert!(check_cue_names(first.iter()).is_ok());
+        let error = check_cue_names(first.iter().chain(&second)).unwrap_err();
+        assert_eq!(error, "ambiguous hse_on_scene_cue_a_b_c: scene a_b cue c and scene a cue b_c");
+    }
+
+    #[test]
+    fn spoken_captions_and_cues_share_the_paused_clock_and_skip_drops_the_tail() {
+        let text = "scenes 1\nscene show\nline 0 4869\ncue 0 hello\ncue 25000 voice\ncue 25000 rain\nline 25000 427965\ncue 599999 late\nat 1 1 1 25000 7\nreturn 575000\nend";
+        let routes = parse(text, 4, 4).unwrap();
+        let s = &routes[0];
+        let mut pending = s.schedule(vec![(25000, 5)]);
+        let mut due = |ms| {
+            let mut fired = Vec::new();
+            while let Some((_, signal)) = pending.pop_front_if(|e| e.0 <= ms) {
+                fired.push(signal.callback(&s.name));
+            }
+            fired
+        };
+        assert_eq!(due(0), [("hse_on_scene_cue_show_hello".into(), None)]);
+        assert!(due(24999).is_empty());
+        assert_eq!(s.caption(24999).as_deref(), Some("Hi"));
+        assert_eq!(s.caption(25000).as_deref(), Some("Bye"));
+        assert_eq!(due(25017), [
+            ("hse_on_scene_enter_show".into(), Some(5)),
+            ("hse_on_scene_step_show".into(), Some(7)),
+            ("hse_on_scene_cue_show_voice".into(), None),
+            ("hse_on_scene_cue_show_rain".into(), None),
+        ]);
+        assert!(due(25017).is_empty());
+        assert_eq!(pending.len(), 1);
+        drop(pending);
+        assert_eq!(s.schedule(vec![]).front().unwrap().0, 0);
+        for bad in ["cue 600000 late", "cue 25000 rain", "cue 0 bad-name", "cue -1 early"] {
+            assert!(parse(&text.replace("cue 599999 late", bad), 4, 4).is_err());
+        }
+    }
 
     #[test]
     fn static_and_dynamic_stops_have_state_scopes_but_the_sea_does_not() {
@@ -536,6 +682,20 @@ mod tests {
     }
 
     #[test]
+    fn shortened_replay_trims_caption_and_voice_together_without_changing_the_recipe() {
+        let input = "scenes 1\npoint 17 75 4\nscene trip\nline 0 4869\nline 800 4f4b\ncue 800 voice\nflag first 1.5 500\nflag last 2 600\nreturn 200\nend";
+        let routes = parse(input, 100, 8).unwrap();
+        let short = routes[0].resolve(|key| (key == "last").then_some(17)).unwrap();
+        assert_eq!(short.duration_ms, 800);
+        assert_eq!(short.caption(800).as_deref(), Some("Hi"));
+        assert!(short.cues.is_empty());
+
+        let full = routes[0].resolve(|_| Some(17)).unwrap();
+        assert_eq!(full.caption(800).as_deref(), Some("OK"));
+        assert_eq!(full.cues[0].0, 800);
+    }
+
+    #[test]
     fn late_bound_stops_skip_only_the_missing_places() {
         let input = "scenes 1\npoint 17 75 4\nscene a\nflag first 1.5 500\nflag last 2 600\nreturn 200\nend";
         let s = &parse(input, 100, 8).unwrap()[0];
@@ -645,7 +805,7 @@ mod tests {
             ("0.5", "3.01"),
             ("0.5", "0.499"),
             ("0.5 100", "0.5 99"),
-            ("return 100", "return 19901"),
+            ("return 100", "return 599901"),
             ("return 100", "return 4294967295"),
             ("return 100", ""),
             ("at 99 49 0.5 100", ""),
@@ -664,7 +824,7 @@ mod tests {
     }
 
     #[test]
-    fn scene_and_waypoint_limits_are_inclusive() {
+    fn scene_and_waypoint_counts_are_bounded_by_bytes_and_time() {
         let file = |count, legs| {
             let mut s = String::from("scenes 1\n");
             for i in 0..count {
@@ -675,8 +835,24 @@ mod tests {
             }
             s
         };
-        assert_eq!(parse(&file(32, 64), 1, 1).unwrap().len(), 32);
-        assert!(parse(&file(33, 1), 1, 1).is_err());
-        assert!(parse(&file(1, 65), 1, 1).is_err());
+        assert_eq!(parse(&file(205, 1), 1, 1).unwrap().len(), 205);
+        assert_eq!(parse(&file(1, 5999), 1, 1).unwrap()[0].duration_ms, MAX_MS);
+        assert!(parse(&file(1, 6000), 1, 1).is_err());
+        let mut input = String::from("scenes 1\n");
+        let mut order = Vec::new();
+        for n in 1..=5999 {
+            input.push_str(&format!("point {n} 0 0\n"));
+            order.push((n as i16, n));
+        }
+        input.push_str("scene long\n");
+        for at in 0..144 {
+            input.push_str(&format!("line {} 4869\n", at * 4000));
+        }
+        input.push_str("line 599999 427965\npath 1 599900\nreturn 100\nend");
+        let routes = parse(&input, 1, 1).unwrap();
+        let route = routes[0].numbered(&order).unwrap();
+        assert_eq!(route.steps().last(), Some((599900, 5999)));
+        assert_eq!(route.caption(599999).as_deref(), Some("Bye"));
+        assert!(parse(&input.replace("599999", "600000"), 1, 1).is_err());
     }
 }
