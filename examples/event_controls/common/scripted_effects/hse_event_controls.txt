@@ -1,52 +1,13 @@
-# Use positive integer days and a speed from 1 to 5.
-hse_event_speed = {
-    set_temp_variable = { hse_requested_days = $DAYS$ }
-    set_temp_variable = { hse_requested_speed = $SPEED$ }
-    if = {
-        limit = {
-            hse_feature_speed_lock = yes
-            NOT = { check_variable = { hse_requested_days < 1 } }
-            check_variable = { hse_requested_days < 32768 }
-            NOT = { check_variable = { hse_requested_speed < 1 } }
-            check_variable = { hse_requested_speed < 6 }
-        }
-        set_global_flag = { flag = hse_speed value = $SPEED$ days = $DAYS$ }
-    }
-}
-
+# Each effect ends one request. To start one, set its flag as the README shows.
 hse_event_speed_stop = {
     clr_global_flag = hse_speed
-}
-
-hse_event_no_pause = {
-    set_temp_variable = { hse_requested_days = $DAYS$ }
-    if = {
-        limit = {
-            hse_feature_no_pause = yes
-            NOT = { check_variable = { hse_requested_days < 1 } }
-            check_variable = { hse_requested_days < 32768 }
-        }
-        set_global_flag = { flag = hse_no_pause value = 1 days = $DAYS$ }
-    }
 }
 
 hse_event_no_pause_stop = {
     clr_global_flag = hse_no_pause
 }
 
-# The same event must set and clear this flag on all computers. The local
-# feature trigger may change a local label. Keep shared script identical.
-hse_event_pause_hold = {
-    set_temp_variable = { hse_pause_reason = $REASON$ }
-    if = {
-        limit = {
-            NOT = { check_variable = { hse_pause_reason < 1 } }
-            check_variable = { hse_pause_reason < 10 }
-        }
-        set_global_flag = { flag = hse_pause_hold value = $REASON$ }
-    }
-}
-
+# The same event must set and clear this flag on all computers.
 hse_event_pause_release = {
     clr_global_flag = hse_pause_hold
 }

@@ -70,11 +70,10 @@ class SharedCheck(unittest.TestCase):
         stub = root / "scripted_triggers" / (trigger + ".txt")
         self.assertTrue(shared_check.stub_is_plain_no(stub, trigger))
         source = "\n".join(shared_check.code(root / "scripted_effects/hse_event_controls.txt"))
-        start, stop = source.split("hse_event_pause_hold = {", 1)[1].split("hse_event_pause_release = {")
-        self.assertNotIn(trigger, start)
-        self.assertIn("hse_pause_reason < 1", start)
-        self.assertIn("hse_pause_reason < 10", start)
-        self.assertIn("set_global_flag = { flag = hse_pause_hold value = 3 }", start.replace("$REASON$", "3"))
+        stop = source.split("hse_event_pause_release = {", 1)[1]
+        self.assertNotIn(trigger, source)
+        page = (root.parent / "README.md").read_text("utf-8")
+        self.assertIn("set_global_flag = { flag = hse_pause_hold value = 3 }", page)
         self.assertEqual(stop.split("}", 1)[0].split(), ["clr_global_flag", "=", "hse_pause_hold"])
         faults, notes = shared_check.check(self.mod({
             "common/scripted_triggers/" + stub.name: stub.read_text("utf-8"),
@@ -83,6 +82,14 @@ class SharedCheck(unittest.TestCase):
         self.assertFalse(faults)
         self.assertEqual(len(notes), 1)
         self.assertIn("only the host", notes[0])
+
+    def test_no_example_passes_parameters_to_a_scripted_effect(self):
+        # Hearts of Iron IV reads "$NAME$" in a scripted effect as plain text.
+        root = pathlib.Path(__file__).resolve().parents[1]
+        for folder in ("examples", "demo-mod", "docs"):
+            for path in (root / folder).rglob("*"):
+                if path.suffix in (".txt", ".md", ".json"):
+                    self.assertNotRegex(path.read_text("utf-8-sig", "replace"), r"\$[A-Z_]+\$|hse_event_\w+ = \{ [A-Z]", str(path))
 
 
 if __name__ == "__main__":

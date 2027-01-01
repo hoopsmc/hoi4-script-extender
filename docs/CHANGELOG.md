@@ -14,6 +14,8 @@ A [pause hold](../examples/event_controls/README.md#pause-while-a-window-is-open
 
 Loading a solo save now lifts a manual pause restriction.
 
+The examples for holding a speed and preventing a pause now set their flags directly. The effects with values in braces from 0.2.0 never worked, because the game does not pass values to a scripted effect.
+
 A first [portable tool for Linux and macOS](PLATFORMS.md) prepares interface and scripted effect changes as a separate local mod before launch. It runs none of the Windows features.
 
 Pause holds, timed lessons, sounds and film timing have passed tests without the game. Check [the ability list](ABILITIES.md) for what has been seen in a game.

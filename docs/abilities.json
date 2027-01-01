@@ -210,7 +210,7 @@
     },
     {
      "what": "Play a spatial sound effect at a map position",
-     "script": "`hse_sound_at = { EFFECT = bells_big_ben_normal X = 2817 Z = 1602 Y = 10 }`",
+     "script": "`set_global_flag = { flag = hse_sound_x value = 2817 }`, the same with `hse_sound_z`, then `set_global_flag = hse_sound_at_bells_big_ben_normal`",
      "trigger": "hse_feature_positioned_sound",
      "notes": "Use a one-shot 3D effect with a falloff curve. The camera chooses the nearest copy of the map at the seam. Private games only",
      "state": "experimental, pending a game check"
