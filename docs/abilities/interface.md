@@ -307,7 +307,7 @@ on_actions = {
 
 ### Where it works
 
-Single player. In a shared game it does nothing. It needs the download with campaign memory.
+Single player. In a shared game it does nothing. It is not in the download: build the extender yourself with the feature `campaign-memory`.
 
 ### How sure
 

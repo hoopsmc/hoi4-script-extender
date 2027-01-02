@@ -118,7 +118,7 @@
  "builds": {
   "camera": "It needs the download with camera or scenes.",
   "scene": "It needs the download with scenes.",
-  "campaign-memory": "It needs the download with campaign memory.",
+  "campaign-memory": "It is not in the download: build the extender yourself with the feature `campaign-memory`.",
   "lua": "It is in the download from version 0.4.0."
  },
  "sure": {
