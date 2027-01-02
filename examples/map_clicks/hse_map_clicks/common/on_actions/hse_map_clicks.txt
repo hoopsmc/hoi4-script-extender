@@ -1,0 +1,30 @@
+# A click on a state makes it glow gold for a day. A right click makes it green and gives no order.
+# Both work while the game is paused.
+on_actions = {
+	on_startup = {
+		effect = {
+			set_global_flag = hse_map_clicks
+			set_global_flag = hse_map_right_clicks
+		}
+	}
+	hse_on_map_clicked = {
+		effect = {
+			add_to_variable = { global.example_clicks = 1 }
+			log = "clicked province [?global.hse_clicked_province] state [?global.hse_clicked_state]"
+			# No FROM at sea.
+			if = {
+				limit = { check_variable = { global.hse_clicked_state > 0 } }
+				FROM = { set_state_flag = { flag = hse_ground_glow_gold value = 80 days = 1 } }
+			}
+		}
+	}
+	hse_on_map_right_clicked = {
+		effect = {
+			add_to_variable = { global.example_right_clicks = 1 }
+			if = {
+				limit = { check_variable = { global.hse_clicked_state > 0 } }
+				FROM = { set_state_flag = { flag = hse_ground_glow_green value = 80 days = 1 } }
+			}
+		}
+	}
+}

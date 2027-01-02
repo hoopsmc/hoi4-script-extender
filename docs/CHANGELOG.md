@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.4.0
+
+Windows x64, Hearts of Iron IV 1.20.3.0.bb4c (9926). Another game build leaves the extender off. Back up your saves before updating.
+
+[Lua in your script files](LUA.md): one line in an effect or a trigger calls a Lua function of your mod. It reads and sets variables, runs the game's own effects and triggers, writes its own tooltip and [asks the map](LUA.md#ask-the-map) for neighbours, distances, roads and connected regions.
+
+[Windows from Lua](LUA.md#windows): clicks, hover, wheel, keys, labels and pictures of a named control, in a window of the game or of a mod.
+
+[A lesson can point at a button](../examples/guide/README.md). The mouse pointer travels to it, also when the window moved.
+
+[Map values](MAP_VALUES.md) hand up to 32 numbers from variables and flags to the map shaders while the game runs, and one line tints the land by such a number.
+
+[Marks on one division](../examples/division_mark) stay in the save, and a marked division can be held where it stands. [A figure](../examples/companions), such as a horse or a banner, can go beside it.
+
+[Clicks on the map](../examples/map_clicks) reach a mod at once, also while the game is paused, and a right click can be taken from the game. A mod can also follow [the land under the camera](../examples/camera_land).
+
+[Your mod's errors in the game](ERRORS.md): with `-debug` the game shows a list of your script errors and reads changed files again.
+
+[Weather, river colours and a shaking view](../examples/event_controls/README.md) for events.
+
+[Find where the game crashed](CRASH.md) with a small Python script that reads the crash folder.
+
+A shader insertion that calls a function this version does not have stays out, and the log names the function. Before, the game drew no ground at all. A mod can also ask first with `#ifdef HSE_CURSOR_AVAILABLE`.
+
+The last caption of a film leaves when the camera starts its flight back to the player's view.
+
+Lua inside the game's own files, its automatic tooltips and the reload of game files build on reClausewitz by Ropyxa, used with permission.
+
+[The ability list](ABILITIES.md) says for each ability whether it was seen in the game.
+
+To update, close the game and run the 0.4.0 setup program or replace `winmm.dll` with the one in the ZIP.
+
 ## 0.3.0
 
 Windows x64, Hearts of Iron IV 1.20.3.0.bb4c (9926). Another game build leaves the extender off. Back up your saves before updating.

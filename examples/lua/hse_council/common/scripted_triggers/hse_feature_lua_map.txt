@@ -1,0 +1,1 @@
+hse_feature_lua_map = { hidden_trigger = { always = no } }

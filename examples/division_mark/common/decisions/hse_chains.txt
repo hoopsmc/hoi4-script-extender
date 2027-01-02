@@ -1,0 +1,48 @@
+# One division of the capital state is bound, a decision frees it.
+# Without the extender the category stays hidden. A mod that has to work there writes
+# `log = "hse: mark chained"` in place of `hse_mark_division = chained`, and asks
+# `hse_feature_division_mark = yes` in the same limit, because a `log` trigger is true in the plain game.
+hse_chains = {
+	hse_chain_one = {
+		icon = generic_prepare_civil_war
+		cost = 0
+		complete_effect = {
+			capital_scope = {
+				every_state_division = {
+					random_select_amount = 1
+					hse_mark_division = chained
+				}
+			}
+		}
+		ai_will_do = { factor = 0 }
+	}
+	hse_free_the_chained = {
+		icon = generic_political_discourse
+		cost = 0
+		complete_effect = {
+			every_country_division = {
+				limit = {
+					hse_feature_division_mark = yes
+					hse_division_marked = chained
+				}
+				hse_unmark_division = chained
+			}
+		}
+		ai_will_do = { factor = 0 }
+	}
+	hse_count_the_chained = {
+		icon = generic_political_discourse
+		cost = 0
+		complete_effect = {
+			set_variable = { hse_chained_count = 0 }
+			every_country_division = {
+				limit = {
+					hse_feature_division_mark = yes
+					hse_division_marked = chained
+				}
+				ROOT = { add_to_variable = { hse_chained_count = 1 } }
+			}
+		}
+		ai_will_do = { factor = 0 }
+	}
+}

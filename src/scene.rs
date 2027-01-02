@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::io::Read;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub(crate) const TRIGGER: &str = "hse_feature_scene";
@@ -17,7 +17,11 @@ pub(crate) const CUES: &str = "hse_feature_scene_cues";
 const PLAY: &str = "hse_scene_play_";
 const SCAN: Duration = Duration::from_millis(100);
 type Library = BTreeMap<String, Scene>;
-static LIBRARY: OnceLock<Library> = OnceLock::new();
+static LIBRARY: std::sync::RwLock<Option<&'static Library>> = std::sync::RwLock::new(None);
+
+fn library() -> Option<&'static Library> {
+    LIBRARY.read().ok().and_then(|library| *library)
+}
 static IN_FRAME: AtomicBool = AtomicBool::new(false);
 static BUSY: AtomicBool = AtomicBool::new(false);
 static GENERATION: AtomicUsize = AtomicUsize::new(0);
@@ -40,10 +44,14 @@ fn read_all(folders: &[PathBuf]) -> Result<Library, String> {
         if text.len() > 8_388_608 {
             return Err("scene file exceeds 8 MiB".into());
         }
+        let owner = folder.file_name().unwrap_or_default().to_string_lossy();
+        if text.trim().is_empty() {
+            continue;
+        }
         // No campaign yet. Check against the loaded map again on request.
-        for scene in scene_path::parse(&text, 65536, 65536)? {
+        for scene in scene_path::parse(&text, 65536, 65536).map_err(|why| format!("{owner}: {why}"))? {
             if library.insert(scene.name.clone(), scene).is_some() {
-                return Err("duplicate scene name across mods".into());
+                return Err(format!("{owner}: duplicate scene name across mods"));
             }
         }
     }
@@ -52,22 +60,40 @@ fn read_all(folders: &[PathBuf]) -> Result<Library, String> {
 }
 
 pub(super) fn select(folders: &[PathBuf]) {
-    LIBRARY.get_or_init(|| match read_all(folders) {
-        Ok(library) => {
-            if !library.is_empty() {
-                log::line(&format!("scene: {} routes", library.len()));
-            }
-            library
-        }
-        Err(why) => {
-            log::line(&format!("scene stays off: {why}"));
-            Library::new()
-        }
+    super::guide_pointer::select(folders);
+    if library().is_some() {
+        return;
+    }
+    let read = read_all(folders).unwrap_or_else(|why| {
+        log::line(&format!("scene stays off: {why}"));
+        Library::new()
     });
+    if !read.is_empty() {
+        log::line(&format!("scene: {} routes", read.len()));
+    }
+    set_library(read);
+}
+
+fn set_library(read: Library) {
+    if let Ok(mut known) = LIBRARY.write() {
+        *known = Some(Box::leak(Box::new(read)));
+    }
+}
+
+pub(super) fn check(text: &str) -> Result<(), String> {
+    if text.trim().is_empty() {
+        return Ok(());
+    }
+    scene_path::parse(text, 65536, 65536).map(drop)
+}
+
+/// A faulty set of files keeps the routes from before.
+pub(super) fn reread(folders: &[PathBuf]) -> Result<(), String> {
+    read_all(folders).map(set_library)
 }
 
 pub(crate) fn enabled() -> bool {
-    LIBRARY.get().is_some_and(|s| {
+    library().is_some_and(|s| {
         !s.is_empty() && super::scene_supported(s.values().any(|route| route.carry.is_some()))
     })
 }
@@ -85,6 +111,7 @@ pub(crate) fn cancel() {
 // conflict still needs a handback, but a new campaign must get neither
 // the old position nor a late notification.
 pub(crate) fn on_load() {
+    super::guide_pointer::cancel();
     LOADS.fetch_add(1, SeqCst);
     cancel();
 }
@@ -522,6 +549,7 @@ impl Movie {
             elapsed as u32,
             route.duration_ms,
             route.caption(elapsed as u32),
+            route.gui,
             active.trace,
         )?;
         active.samples = active.samples.saturating_add(1);
@@ -583,7 +611,7 @@ impl Drop for Frame {
 }
 
 pub(super) fn frame(screen: usize) -> bool {
-    let Some(library) = LIBRARY.get().filter(|s| !s.is_empty()) else {
+    let Some(library) = library().filter(|s| !s.is_empty()) else {
         return false;
     };
     if IN_FRAME.swap(true, SeqCst) {

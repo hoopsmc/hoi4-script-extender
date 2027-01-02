@@ -28,6 +28,9 @@ fn source_mark(general: bool) -> String {
     if std::env::var_os("CARGO_FEATURE_CAMPAIGN_MEMORY").is_some() {
         take(b"campaign-memory");
     }
+    if std::env::var_os("CARGO_FEATURE_LUA").is_some() {
+        take(b"lua");
+    }
     if std::env::var_os("CARGO_FEATURE_SCENE").is_some() {
         take(b"scene");
     }

@@ -150,7 +150,8 @@ The compiler checks and encodes each line. For files on disk, omit `translations
 Put `line 1 train_caption` in the recipe and define
 `train_caption:0 "The train crosses the border."` in the mod's English
 localisation. The caption appears one real second into the film and
-stays until the next line or the end. Use plain text, up to 144 characters
+stays until the next line or the flight back to the player's view. A line timed
+inside that flight is shown during it. Use plain text, up to 144 characters
 per line and give each line a distinct time. The compiler embeds the selected
 language. Pass `--language french` to use the mod's French strings.
 Rebuild after editing the translation.

@@ -62,6 +62,8 @@ pub(crate) struct Scene {
     pub(crate) path_flag: Option<String>,
     pub(crate) carry: Option<i32>,
     captions: BTreeMap<u32, Arc<str>>,
+    /// The game's own interface stays on screen, without bars.
+    pub(crate) gui: bool,
     cues: Vec<(u32, Arc<str>)>,
     pub(super) actors: Vec<Actor>,
 }
@@ -162,6 +164,7 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
         let mut path_flag = None;
         let mut carry = None;
         let mut captions = BTreeMap::new();
+        let mut gui = false;
         let mut cues = Vec::new();
         let mut seen_cues = BTreeSet::new();
         let mut actors = Vec::new();
@@ -189,6 +192,10 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
                     if captions.insert(at, words).is_some() {
                         return Err(format!("line {line}: duplicate caption time"));
                     }
+                    continue;
+                }
+                ["gui"] if knots.len() == 1 && !gui => {
+                    gui = true;
                     continue;
                 }
                 ["cue", at, key] if knots.len() == 1 => {
@@ -345,6 +352,7 @@ pub(crate) fn parse(text: &str, width: u32, height: u32) -> Result<Vec<Scene>, S
             path_flag,
             carry,
             captions,
+            gui,
             cues,
             actors,
         });
@@ -388,10 +396,14 @@ impl Scene {
         signals.into()
     }
 
+    /// The flight back is not part of the story: words of the last stop end with it.
+    /// A caption timed inside that flight is meant for it and stays.
     pub(crate) fn caption(&self, ms: u32) -> Option<Arc<str>> {
+        let back = self.knots.iter().rev().nth(1).map_or(0, |k| k.ms);
         self.captions
             .range(..=ms)
             .next_back()
+            .filter(|(at, _)| ms < back || **at >= back)
             .map(|(_, text)| text.clone())
     }
 
@@ -504,6 +516,16 @@ mod tests {
         assert!(check_cue_names(first.iter()).is_ok());
         let error = check_cue_names(first.iter().chain(&second)).unwrap_err();
         assert_eq!(error, "ambiguous hse_on_scene_cue_a_b_c: scene a_b cue c and scene a cue b_c");
+    }
+
+    #[test]
+    fn a_scene_keeps_the_game_interface_only_when_it_asks_once() {
+        let route = |rows: &str| {
+            parse(&format!("scenes 1\nscene s\n{rows}at 1 1 1 1000\nreturn 1000\nend"), 4, 4)
+        };
+        assert!(!route("").unwrap()[0].gui);
+        assert!(route("gui\n").unwrap()[0].gui);
+        assert!(route("gui\ngui\n").is_err());
     }
 
     #[test]
@@ -687,7 +709,8 @@ mod tests {
         let routes = parse(input, 100, 8).unwrap();
         let short = routes[0].resolve(|key| (key == "last").then_some(17)).unwrap();
         assert_eq!(short.duration_ms, 800);
-        assert_eq!(short.caption(800).as_deref(), Some("Hi"));
+        assert_eq!(short.caption(599).as_deref(), Some("Hi"));
+        assert!(short.caption(600).is_none(), "no words of the last stop over the flight back");
         assert!(short.cues.is_empty());
 
         let full = routes[0].resolve(|_| Some(17)).unwrap();

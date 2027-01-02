@@ -1,0 +1,8 @@
+﻿l_english:
+ hse_chains: "Chains"
+ hse_chain_one: "Bind one division"
+ hse_chain_one_desc: "One division in the capital state is bound. It takes no orders until it is freed."
+ hse_free_the_chained: "Free the bound"
+ hse_free_the_chained_desc: "Every bound division can move again."
+ hse_count_the_chained: "Count the bound"
+ hse_count_the_chained_desc: "Bound divisions: [?hse_chained_count|0]"

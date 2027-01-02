@@ -109,21 +109,49 @@ pub unsafe fn after_hour(base: usize, build: &Build, single_player: bool) {
 }
 
 /// A state crossing or the final handback can happen in a manual pause.
-/// Dispatch only this one action, leaving the hourly queue untouched.
 #[cfg(feature = "scene")]
 pub(crate) unsafe fn scene_result(
     base: usize, build: &Build, campaign: hour::Campaign, country: i32, name: String, state: Option<i32>,
 ) {
-    if country <= 0 || hour::running() || hour::paint_campaign() != Some((campaign, true)) {
-        return;
-    }
     let mut chain = vec![Who::Country(country)];
-    if let Some(id) = state {
-        if id <= 0 { return; }
-        chain.push(Who::State(id));
+    chain.extend(state.map(Who::State));
+    unsafe { now(base, build, campaign, name, &chain) };
+}
+
+/// Sends one on_action at once, between two hours, also while the game is paused. The hourly queue
+/// stays as it is. Returns false outside a private campaign of this `campaign`.
+///
+/// # Safety
+/// Only on the game's own thread, at a place where no script and no window of the game is at work.
+pub(crate) unsafe fn now(
+    base: usize, build: &Build, campaign: hour::Campaign, name: String, chain: &[Who],
+) -> bool {
+    let known = |who: &Who| matches!(who, Who::Country(id) | Who::State(id) if *id > 0);
+    if chain.is_empty() || !chain.iter().all(known) || chain.len() > MOST_SCOPES {
+        return false;
     }
-    let note = Note { name, chain, campaign };
+    if hour::running() || hour::paint_campaign() != Some((campaign, true)) {
+        return false;
+    }
+    let note = Note { name, chain: chain.to_vec(), campaign };
     unsafe { dispatch(base, build, vec![note]) };
+    true
+}
+
+/// Runs `act` with a script scope of a country, such as for writing a variable.
+///
+/// # Safety
+/// As [`now`].
+pub(crate) unsafe fn with_country<T>(base: usize, build: &Build, tag: i32, act: impl FnOnce(usize) -> T) -> T {
+    let mut scope = Box::new(Scope([0; 0x400]));
+    let at = scope.0.as_mut_ptr();
+    unsafe {
+        std::mem::transmute::<usize, ScopeNew>(base + build.scope_new.rva)(at, 1);
+        std::mem::transmute::<usize, SetCountry>(base + build.scope_set_country.rva)(at, &tag, true);
+        let result = act(at as usize);
+        std::mem::transmute::<usize, ScopeDrop>(base + build.scope_drop.rva)(at);
+        result
+    }
 }
 
 unsafe fn dispatch(base: usize, build: &Build, notes: Vec<Note>) {

@@ -1,0 +1,7 @@
+hse_faulty_category = {
+	hse_faulty_decision = {
+		cost = 10
+		colour_of_the_day = blue
+		complete_effect = { add_political_power = 1 }
+	}
+}

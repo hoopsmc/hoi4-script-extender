@@ -1,0 +1,6 @@
+hse_faulty_category = {
+	hse_faulty_decision = {
+		cost = 10
+		complete_effect = { add_political_power = 1 }
+	}
+}

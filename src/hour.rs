@@ -276,8 +276,11 @@ fn reconcile(base: usize, build: &Build) {
     crate::world::forget_provinces();
     if matches!(entry, Entry::Saved(_)) {
         crate::time::no_pause::loaded(base, build);
+        crate::weather::loaded(base, build);
         #[cfg(feature = "camera")]
         crate::camera::effects::loaded(base, build);
+        #[cfg(feature = "scene")]
+        crate::river_colour::loaded(base, build);
     }
     unsafe {
         crate::map::after_load(base, build, true);
@@ -295,6 +298,8 @@ fn reconcile(base: usize, build: &Build) {
 /// shared hour, and draws the pictures of the save. The pending request stays: a private campaign
 /// looks like this for a moment until its server is bound, and gets its own pass then.
 fn shared(base: usize, build: &Build, now: Campaign) {
+    #[cfg(feature = "scene")]
+    crate::river_colour::clear();
     let done = |h: &Hook| h.load.is_none() || h.shared == Some(now);
     if now.states == 0 || HOOK.lock().ok().is_none_or(|h| h.as_ref().is_none_or(done))
         || crate::world::states(base, build).is_empty()
@@ -325,6 +330,10 @@ pub(crate) fn observe_menu() {
         && h.screen != 0 && read::<usize>(h.base + h.build.in_game_screen) == Some(0)
     {
         h.screen = 0;
+        #[cfg(feature = "lua")]
+        crate::lua::windows::game::reset();
+        #[cfg(feature = "scene")]
+        crate::river_colour::clear();
     }
 }
 
@@ -353,11 +362,19 @@ unsafe extern "system" fn load_game(controller: usize, save: usize, tag: usize) 
     let original = unsafe { std::mem::transmute::<usize, Load>(LOAD_ORIGINAL.load(Ordering::SeqCst)) };
     let place = HOOK.lock().ok().and_then(|slot| slot.as_ref().map(|h| (h.base, h.build)));
     let Some((base, build)) = place else { return unsafe { original(controller, save, tag) } };
+    #[cfg(feature = "camera")]
+    crate::camera::effects::cancel();
     if LOADING.swap(true, Ordering::SeqCst) {
         return unsafe { original(controller, save, tag) };
     }
+    #[cfg(feature = "lua")]
+    crate::lua::windows::game::reset();
     #[cfg(feature = "scene")]
     crate::camera::scene::on_load();
+    #[cfg(feature = "scene")]
+    crate::camera::companions::clear();
+    #[cfg(feature = "scene")]
+    crate::river_colour::clear();
     let before = snapshot(base, &build).map(|(campaign, _)| campaign);
     // The game can paint during the load. Do not hold a lock across its call.
     let result = unsafe { original(controller, save, tag) };

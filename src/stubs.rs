@@ -91,15 +91,23 @@ unsafe fn patched(create: CreateFileW, file: HANDLE, path: &str) -> HANDLE {
     let wanted = insertions::wanted(&path);
     // A loader working on one shader must not hold up unrelated opens.
     // Release the registry before any file I/O, callback or log write.
-    let patch = {
+    let patches: Vec<Arc<Patch>> = {
         let Ok(patches) = PATCHES.lock() else { return file };
-        patches.iter().find(|p| path.ends_with(p.ending)).cloned()
+        patches.iter().filter(|p| path.ends_with(p.ending)).cloned().collect()
     };
-    if patch.is_none() && !wanted {
+    #[cfg(feature = "scene")]
+    let river = crate::river_colour::wants(&path);
+    #[cfg(feature = "scene")]
+    let shade = river;
+    #[cfg(not(feature = "scene"))]
+    let shade = false;
+    if patches.is_empty() && !wanted && !shade {
         return file;
     }
-    if let Some(patch) = &patch && !patch.started.swap(true, Ordering::Relaxed) {
-        log::line(&format!("patch: reading {path}"));
+    for patch in &patches {
+        if !patch.started.swap(true, Ordering::Relaxed) {
+            log::line(&format!("patch: reading {path}"));
+        }
     }
     let content = unsafe { content(file, MOST_PATCHED) };
     // First what the mods put in, then the change of a module.
@@ -107,13 +115,30 @@ unsafe fn patched(create: CreateFileW, file: HANDLE, path: &str) -> HANDLE {
         .as_deref()
         .filter(|_| wanted)
         .and_then(|text| insertions::change(&path, text));
-    let changed = patch
-        .as_ref()
-        .and_then(|module| (module.change)(inserted.as_deref().or(content.as_deref())?));
-    let replacement = changed
-        .as_deref()
-        .or(inserted.as_deref())
-        .and_then(|new| unsafe { temporary(create, new) });
+    // Modules that share a file each get the text that the one before left.
+    let mut changed: Option<Vec<u8>> = None;
+    let mut done = Vec::with_capacity(patches.len());
+    for patch in &patches {
+        let next = changed
+            .as_deref()
+            .or(inserted.as_deref())
+            .or(content.as_deref())
+            .and_then(|text| (patch.change)(text));
+        done.push(next.is_some());
+        changed = next.or(changed);
+    }
+    let source = changed.as_deref().or(inserted.as_deref());
+    #[cfg(feature = "scene")]
+    let course = if river {
+        source.or(content.as_deref()).and_then(crate::river_colour::shade)
+    } else { None };
+    #[cfg(feature = "scene")]
+    let source = course.as_deref().or(source);
+    let replacement = source.and_then(|new| unsafe { temporary(create, new) });
+    #[cfg(feature = "scene")]
+    if river {
+        crate::river_colour::delivered(course.is_some() && replacement.is_some());
+    }
     if content.is_none() || (replacement.is_none() && (changed.is_some() || inserted.is_some())) {
         log::line(&format!(
             "patch: could not deliver changes to {path}, using the original"
@@ -122,8 +147,8 @@ unsafe fn patched(create: CreateFileW, file: HANDLE, path: &str) -> HANDLE {
             insertions::undelivered(&path);
         }
     }
-    if let Some(patch) = patch {
-        let delivered = changed.is_some() && replacement.is_some();
+    for (patch, done) in patches.iter().zip(done) {
+        let delivered = done && replacement.is_some();
         (patch.status)(delivered);
         if delivered && !patch.said.swap(true, Ordering::Relaxed) {
             log::line(&format!("patch: changed {path}"));
@@ -306,9 +331,12 @@ unsafe fn serve(original: CreateFileW, file: HANDLE, name: *const u16) -> HANDLE
     // replacement was rejected by then, a mod keeps its ordinary script fallback.
     #[cfg(feature = "general")]
     let trigger = trigger.filter(|name| match *name {
+        crate::map_values::TRIGGER => crate::map_values::offered(),
         "hse_feature_ground_spread" | "hse_feature_ground_weather" => crate::ground::light_offered(),
         "hse_feature_ground_snowline" => crate::ground::snow_offered(),
         "hse_feature_cursor_light" => crate::ground::cursor_offered(),
+        #[cfg(feature = "scene")]
+        "hse_feature_river_colour" => crate::river_colour::offered(),
         _ => true,
     });
     #[cfg(feature = "camera")]
@@ -316,10 +344,16 @@ unsafe fn serve(original: CreateFileW, file: HANDLE, name: *const u16) -> HANDLE
     #[cfg(feature = "scene")]
     let trigger = trigger.filter(|name| match *name {
         crate::camera::scene::TRIGGER | crate::camera::scene::CUES => crate::camera::scene::enabled(),
+        crate::camera::guide_pointer::TRIGGER => crate::camera::guide_pointer::enabled(),
+        crate::camera::companions::TRIGGER => crate::camera::companions::enabled(),
         _ => true,
     });
     #[cfg(feature = "campaign-memory")]
     let trigger = trigger.filter(|name| *name != crate::campaign_memory::TRIGGER || crate::campaign_memory::enabled());
+    #[cfg(feature = "general")]
+    let trigger = trigger.filter(|name| *name != crate::division_mark::TRIGGER || crate::division_mark::enabled());
+    #[cfg(feature = "lua")]
+    let trigger = trigger.filter(|name| !matches!(*name, crate::lua_game::TRIGGER | crate::lua::map::TRIGGER | crate::lua::windows::game::TRIGGER) || crate::lua_game::enabled());
     let Some(trigger) = trigger
         .map(str::to_owned)
         .or_else(|| insertions::trigger_of(&path))
@@ -330,6 +364,9 @@ unsafe fn serve(original: CreateFileW, file: HANDLE, name: *const u16) -> HANDLE
         log::line(&format!(
             "{trigger}: expected a single fallback trigger, left {path} unchanged"
         ));
+        let file_name = path.rsplit(['/', '\\']).next().unwrap_or_default();
+        let why = "expected a single fallback trigger, the file is left unchanged";
+        crate::faults::add(crate::faults::Kind::Extender, &format!("common/scripted_triggers/{file_name}"), 0, why);
         return file;
     }
     match unsafe { temporary(original, answer(&trigger).as_bytes()) } {

@@ -28,7 +28,7 @@ mod light;
 mod front;
 #[cfg(feature = "scene")]
 #[path = "ground_cursor.rs"]
-mod cursor;
+pub(crate) mod cursor;
 pub use light::CLOCK_LAYOUT;
 
 /// The game's colours are blue, green, red and strength, from the lowest byte up: `0xAARRGGBB`.

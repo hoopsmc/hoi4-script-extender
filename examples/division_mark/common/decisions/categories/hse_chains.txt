@@ -1,0 +1,5 @@
+hse_chains = {
+	icon = GFX_decision_category_generic_political_actions
+	allowed = { always = yes }
+	visible = { is_ai = no hse_feature_division_mark = yes }
+}

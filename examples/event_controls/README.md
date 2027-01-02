@@ -48,9 +48,48 @@ In the close button and every exit option, run `hse_event_pause_release = yes`. 
 
 Use a whole number from 1 to 9 as `value` to identify the reason. `hse_event_pause_release` clears the flag. One window owns the flag. Changing the reason does not extend the 120 real seconds allowed for a hold.
 
-The extender releases only a pause it took. Space and the pause button give control back to the player. After a timeout, a manual override or loading a save, clear the flag before requesting another pause. A saved window cannot pause a new session. A [solo lesson](../guide/README.md) can opt into a longer pause that follows its save. The extender never clears a shared flag itself.
+The extender releases only a pause it took. Space and the pause button give control back to the player. After a timeout, a manual override or loading a save, clear the flag before requesting another pause. A saved window cannot pause a new session. A [solo lesson](../guide/README.md#pause-a-solo-lesson) can opt into a longer pause that follows its save. The extender never clears a shared flag itself.
 
-The Windows download provides `hse_feature_pause_hold`. In a shared game, only the host sends the normal game command. Keep the flag changes identical on all computers, independent of the local trigger. Visual mode leaves this control off. A real shared session has not been tested.
+The camera and scene builds provide `hse_feature_pause_hold`. In a shared game, only the host sends the normal game command. Keep the flag changes identical on all computers, independent of the local trigger. Visual mode leaves this control off. A real shared session has not been tested.
+
+## Camera shake
+
+For a tremor around Berlin set these flags in one effect. For a worldwide shock leave out x, z and radius, and clear them if an earlier shake set them. `hse_shake_stop = yes` ends it early.
+
+```text
+set_global_flag = { flag = hse_shake_x value = 3007 }
+set_global_flag = { flag = hse_shake_z value = 1568 }
+set_global_flag = { flag = hse_shake_radius value = 320 }
+set_global_flag = { flag = hse_shake_ms value = 1400 }
+set_global_flag = { flag = hse_camera_shake value = 35 }
+```
+
+The trigger is `hse_feature_camera_shake`. Set the global flags `hse_shake_ms` (100 to 30,000 real milliseconds) and `hse_camera_shake` (1 to 100). For a local effect also set `hse_shake_x`, `hse_shake_z` and `hse_shake_radius` in map pixels. The pulse fades to zero at the radius and travels across the map seam. `hse_camera_shake_stop` cancels a pulse. The extender consumes these flags together.
+
+The movement affects the current image while the clock runs or is paused. It leaves the map position, destination, zoom and pointer alone. Loading a save or leaving the campaign ends the motion. Shared games leave this effect off.
+
+## State weather
+
+For two days of frost, snow cover and a blizzard run the block below. `64 = { hse_restore_weather = yes }` releases it early. The trigger is `hse_feature_state_weather`. This changes the weather used by the game. Use it only in a private campaign.
+
+```text
+64 = {
+	set_state_flag = { flag = hse_weather_temperature value = -25 days = 2 }
+	set_state_flag = { flag = hse_weather_snow value = 80 days = 2 }
+	set_state_flag = { flag = hse_weather_sky value = 4 days = 2 }
+}
+```
+
+Set any of these flags in state scope. Omit `days` to hold an order until you clear it, for example `set_state_flag = { flag = hse_weather_rain value = 80 }` followed later by `clr_state_flag = hse_weather_rain`.
+
+| Flag | Value | Area |
+|---|---|---|
+| `hse_weather_temperature` | −90 to 60 degrees Celsius | Enabled provinces of the state |
+| `hse_weather_snow` | 0 to 100 percent of the game's maximum added snow depth | Same provinces |
+| `hse_weather_rain` | 0 to 100 percent of maximum rain accumulation | Same provinces |
+| `hse_weather_sky` | 1 rain, 2 storm, 3 snowfall, 4 blizzard, 5 sandstorm, 6 clear | Every strategic region touched by the state |
+
+Precipitation can cross a state border. Two different requests for the same region leave its sky to the game. Temperature and amounts still work separately. The extender applies orders after each game hour, refreshes the game's modifiers and releases each field independently. A later native update takes precedence when an order ends. Loading a private save clears the orders. Weather already recorded in the save can take time to change naturally.
 
 ## Sound at a place
 

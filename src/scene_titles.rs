@@ -161,6 +161,21 @@ impl Text {
         cx: i32,
         cy: i32,
         background: Colour,
+        paint: impl FnMut(&[Line], Colour),
+    ) {
+        self.draw_in(cx, cy, background, [0.98, 0.93, 0.81, 1.], paint);
+    }
+
+    pub(super) fn width(&self) -> i32 {
+        self.width
+    }
+
+    pub(super) fn draw_in(
+        &self,
+        cx: i32,
+        cy: i32,
+        background: Colour,
+        ink: Colour,
         mut paint: impl FnMut(&[Line], Colour),
     ) {
         let dx = (cx - self.width / 2) as f32;
@@ -168,9 +183,8 @@ impl Text {
         let mut batch = [[0.; 4]; 64];
         for (i, lines) in self.ink.iter().enumerate() {
             let coverage = (i + 1) as f32 / SHADES as f32;
-            let ivory = [0.98, 0.93, 0.81, 1.];
             let colour =
-                std::array::from_fn(|k| background[k] + (ivory[k] - background[k]) * coverage);
+                std::array::from_fn(|k| background[k] + (ink[k] - background[k]) * coverage);
             for group in lines.chunks(batch.len()) {
                 for (line, &[x, y, end, _]) in batch.iter_mut().zip(group) {
                     *line = [x + dx, y + dy, end + dx, y + dy];
@@ -188,6 +202,18 @@ struct Cached {
     runs: Arc<Text>,
 }
 static LABELS: Mutex<[Option<Cached>; 2]> = Mutex::new([None, None]);
+
+/// Many short lines that stand still, such as the list of faults. Each is rasterised once.
+pub(super) fn line(text: &str, px: i32) -> Option<Arc<Text>> {
+    type Known = std::collections::HashMap<(String, i32), Option<Arc<Text>>>;
+    static LINES: Mutex<Option<Known>> = Mutex::new(None);
+    let mut known = LINES.lock().ok()?;
+    let known = known.get_or_insert_default();
+    if known.len() > 256 {
+        known.clear();
+    }
+    known.entry((text.to_owned(), px)).or_insert_with(|| rasterize(text, px, 16000).map(Arc::new)).clone()
+}
 
 pub(super) fn label(text: &str, px: i32, limit: i32, button: bool) -> Option<Arc<Text>> {
     let index = usize::from(button);

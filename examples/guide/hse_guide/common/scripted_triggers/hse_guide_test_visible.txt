@@ -1,0 +1,2 @@
+# The top bar is available on the campaign map. The live check tests the button itself.
+hse_guide_test_visible = { is_ai = no }

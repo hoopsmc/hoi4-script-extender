@@ -1,0 +1,7 @@
+spriteTypes = {
+    spriteType = {
+        name = "GFX_my_button_used"
+        texturefile = "gfx/interface/buttons/add_all_button_32x32.dds"
+        noOfFrames = 2
+    }
+}

@@ -18,8 +18,14 @@ mod scene_input;
 #[path = "scene_object.rs"]
 mod scene_object;
 #[cfg(feature = "scene")]
+#[path = "companions.rs"]
+pub mod companions;
+#[cfg(feature = "scene")]
 #[path = "scene_path.rs"]
 mod scene_path;
+#[cfg(feature = "scene")]
+#[path = "guide_pointer.rs"]
+pub(crate) mod guide_pointer;
 
 #[path = "local_player.rs"]
 pub(crate) mod local_player;
@@ -32,7 +38,7 @@ use path::{Plan, Track};
 use std::io::Read;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::System::SystemInformation::GetTickCount;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
@@ -115,7 +121,8 @@ struct Host {
 
 static HOST: Mutex<Option<Host>> = Mutex::new(None);
 static ORIGINAL: AtomicUsize = AtomicUsize::new(0);
-static PATHS: OnceLock<Plan> = OnceLock::new();
+/// Replaced when `-debug` reads a changed file. The old one stays: a shot may still use it.
+static PATHS: std::sync::RwLock<Option<&'static Plan>> = std::sync::RwLock::new(None);
 static SHOT: Mutex<Option<Playback>> = Mutex::new(None);
 // At most one path can start in a given hour. Zero means no active shot.
 // The game can run another callback during a move or a pause change.
@@ -123,12 +130,14 @@ static HOUR: AtomicUsize = AtomicUsize::new(0);
 static PLAYING: AtomicUsize = AtomicUsize::new(0);
 static HAND_BACK: AtomicBool = AtomicBool::new(false);
 
-fn read_paths(folders: &[PathBuf]) -> Plan {
+/// The paths of all mods, and in `faults` each mod and what was wrong with its file.
+fn read_paths(folders: &[PathBuf], faults: &mut Vec<(PathBuf, String)>) -> Plan {
     let mut plan = Plan::default();
     for folder in folders {
-        let report = |why: String| {
+        let mut report = |why: String| {
             let name = folder.file_name().unwrap_or_default().to_string_lossy();
             log::line(&format!("camera: {name}/hse/camera.txt, {why}"));
+            faults.push((folder.clone(), why));
         };
         let file = match std::fs::File::open(folder.join("hse/camera.txt")) {
             Ok(f) => f,
@@ -147,25 +156,77 @@ fn read_paths(folders: &[PathBuf]) -> Plan {
             report("invalid camera file".into());
             continue;
         }
-        plan.read(&text, report);
+        plan.read(&text, &mut report);
     }
     plan
 }
 
 pub fn select(folders: &[PathBuf]) {
     #[cfg(feature = "scene")]
+    companions::select(folders);
+    #[cfg(feature = "scene")]
     scene::select(folders);
-    PATHS.get_or_init(|| {
-        let paths = read_paths(folders);
-        if !paths.tracks.is_empty() {
-            log::line(&format!("camera: {} paths", paths.tracks.len()));
+    #[cfg(feature = "scene")]
+    crate::river_colour::select(folders);
+    if PATHS.read().is_ok_and(|paths| paths.is_none()) {
+        set_paths(folders);
+    }
+}
+
+fn set_paths(folders: &[PathBuf]) -> Vec<(PathBuf, String)> {
+    let mut faults = Vec::new();
+    let paths = read_paths(folders, &mut faults);
+    if !paths.tracks.is_empty() {
+        log::line(&format!("camera: {} paths", paths.tracks.len()));
+    }
+    if let Ok(mut known) = PATHS.write() {
+        *known = Some(Box::leak(Box::new(paths)));
+    }
+    faults
+}
+
+/// What the readers of `hse/<name>` find wrong in this text, for the list of faults.
+pub(crate) fn check(name: &str, text: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    match name {
+        "camera.txt" => Plan::default().read(text, |why| found.push(why)),
+        #[cfg(feature = "scene")]
+        "scenes.txt" => found.extend(scene::check(text).err()),
+        #[cfg(feature = "scene")]
+        "guide_targets.txt" => found.extend(guide_pointer::check(text, false).err()),
+        #[cfg(feature = "scene")]
+        "guide_elements.txt" => found.extend(guide_pointer::check(text, true).err()),
+        _ => {}
+    }
+    found
+}
+
+/// Reads a changed file of every mod again. `None` for a file that the game needs a restart for,
+/// the reason when the version before stays.
+pub(crate) fn reread(name: &str, folders: &[PathBuf]) -> Option<Result<(), String>> {
+    let (read, found) = match name {
+        "camera.txt" => (Ok(()), set_paths(folders)),
+        #[cfg(feature = "scene")]
+        "scenes.txt" => (scene::reread(folders), Vec::new()),
+        #[cfg(feature = "scene")]
+        "guide_targets.txt" | "guide_elements.txt" => (guide_pointer::reread(folders), Vec::new()),
+        _ => return None,
+    };
+    if read.is_ok() {
+        // Every mod's file was just read: what was said of them before is over.
+        let file = |folder: &PathBuf| crate::faults::name(folders, &folder.join("hse").join(name));
+        folders.iter().for_each(|folder| crate::faults::forget(&file(folder)));
+        // Camera paths can clash between two mods that are each right alone.
+        for (folder, why) in found.iter().rev() {
+            let (_, line, reason) = crate::faults::split(why);
+            crate::faults::add(crate::faults::Kind::Extender, &file(folder), line, reason);
         }
-        paths
-    });
+    }
+    Some(read)
 }
 
 fn plan() -> Option<&'static Plan> {
-    PATHS.get().filter(|p| !p.tracks.is_empty())
+    PATHS.read().ok().and_then(|p| *p).filter(|p| !p.tracks.is_empty())
 }
 
 pub(crate) fn enabled() -> bool {
@@ -615,11 +676,15 @@ fn update_camera(screen: usize, b: usize, c: usize, d: usize) -> usize {
     let result = unsafe { original(screen, b, c, d) };
     crate::time::pause_hold::frame(screen);
     #[cfg(feature = "scene")]
+    companions::frame(screen);
+    #[cfg(feature = "scene")]
     if scene::frame(screen) {
+        guide_pointer::cancel();
         return result;
     }
     #[cfg(feature = "scene")]
     {
+        guide_pointer::frame(screen, returning || PLAYING.load(SeqCst) != 0);
         scene_object::frame(screen);
     }
     if returning {
@@ -722,6 +787,7 @@ pub unsafe fn install_at(base: usize, build: &Build, places: &Places) -> Result<
 /// # Safety
 /// Called before play if installation fails. Leave any later replacement alone.
 pub unsafe fn uninstall() {
+    effects::cancel();
     #[cfg(feature = "scene")]
     {
         scene::cancel();
@@ -747,7 +813,7 @@ mod tests {
             text.push_str(&format!("path tour_{n}\nat 1 2\npan 1000 3 4\nhold 30000\nend\n"));
         }
         std::fs::write(mod_folder.join("hse/camera.txt"), &text).unwrap();
-        let plan = super::read_paths(std::slice::from_ref(&mod_folder));
+        let plan = super::read_paths(std::slice::from_ref(&mod_folder), &mut Vec::new());
         std::fs::remove_dir_all(mod_folder).unwrap();
         // Above the 64 paths, 64 KiB and 20 seconds of 0.2.0.
         assert!(text.len() > 16 * 1024);

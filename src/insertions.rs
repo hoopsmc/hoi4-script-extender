@@ -55,6 +55,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+#[path = "insertions_names.rs"]
+mod names;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Kind {
     Replace,
@@ -384,8 +387,13 @@ pub fn look(path: &str) {
     {
         mods.iter().for_each(|(folder, off)| read_mod(folder, off));
         let folders: Vec<PathBuf> = mods.into_iter().map(|(folder, _)| folder).collect();
+        if let Some(user) = Path::new(path).parent() {
+            crate::faults::select(user, &folders);
+        }
         #[cfg(feature = "general")]
         crate::water::select(&folders);
+        #[cfg(feature = "general")]
+        crate::map_values::select(&folders);
         if crate::stubs::pictures_only() {
             return;
         }
@@ -393,6 +401,8 @@ pub fn look(path: &str) {
         crate::camera::select(&folders);
         #[cfg(feature = "campaign-memory")]
         crate::campaign_memory::select(&folders);
+        #[cfg(feature = "lua")]
+        crate::lua_game::select(&folders);
         #[cfg(feature = "general")]
         if let Ok(exe) = std::env::current_exe()
             && let Some(game) = exe.parent()
@@ -544,10 +554,30 @@ pub fn put(content: &[u8], pieces: &[&Piece]) -> (Vec<Vec<u8>>, Vec<bool>) {
     (lines, lost)
 }
 
+/// For the list of faults of `-debug`. `place` of a piece is `1 my_mod/a.txt, line 7`.
+fn list_fault(piece: &Piece, why: &str, path: &str) {
+    let place = piece.place.split_once(' ').map_or(piece.place.as_str(), |(_, rest)| rest);
+    let line = crate::faults::split(&piece.place).1;
+    let name = place.rsplit_once(" line ").map_or(place, |(name, _)| name);
+    let name = name.replacen('/', "/hse/insertions/", 1);
+    let why = why.replace(path, path.rsplit('\\').next().unwrap_or(path));
+    crate::faults::add(crate::faults::Kind::Insertion, &name, line, &why);
+}
+
 /// The file with all pieces that found their place, or `None` when none did.
 pub fn change(path: &str, content: &[u8]) -> Option<Vec<u8>> {
     let mut all = PIECES.lock().ok()?;
     let here: Vec<usize> = (0..all.len()).filter(|&at| matches_file(path, &all[at])).collect();
+    let held: Vec<_> = names::held_back(path, content, &all, &here).into_iter().map(|name| name.map(str::to_owned)).collect();
+    for (&at, name) in here.iter().zip(&held) {
+        if let Some(name) = name {
+            let why = format!("left out of {path}: this extender has no shader function {name}, a newer version may have it");
+            log::line(&format!("insertions: {} {why}", all[at].place));
+            list_fault(&all[at], &why, path);
+            all[at].lost = Some(true);
+        }
+    }
+    let here: Vec<usize> = here.into_iter().zip(held).filter(|(_, name)| name.is_none()).map(|(at, _)| at).collect();
     let (lines, lost) = put(content, &here.iter().map(|&at| &all[at]).collect::<Vec<_>>());
     for (&at, &lost) in here.iter().zip(&lost) {
         all[at].lost = Some(lost);
@@ -558,6 +588,7 @@ pub fn change(path: &str, content: &[u8]) -> Option<Vec<u8>> {
                 None => String::new(),
             };
             log::line(&format!("insertions: {}{target} conflicts or finds no place in {path}", piece.place));
+            list_fault(piece, &format!("{}conflicts or finds no place in {path}", target.trim_start()), path);
         } else if nothing_there(&lines, &all[at]) {
             let (piece, name) = (&all[at], all[at].within.join("/"));
             log::line(&format!("insertions: {}: there is no {name} in {path}, nothing to change", piece.place));

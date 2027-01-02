@@ -1,0 +1,1 @@
+hse_feature_state_weather = { hidden_trigger = { always = no } }

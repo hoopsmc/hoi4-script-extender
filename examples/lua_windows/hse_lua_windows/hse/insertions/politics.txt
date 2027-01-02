@@ -1,0 +1,21 @@
+file interface/countrypoliticsview.gui
+of countrypoliticsview
+add
+    buttonType = {
+        name = "my_button"
+        position = { x = 460 y = 9 }
+        quadTextureSprite = "GFX_icon_button_32x32"
+        buttonText = "-10"
+        buttonFont = "hoi_16mbs"
+    }
+    instantTextboxType = {
+        name = "my_debt"
+        position = { x = 355 y = 15 }
+        font = "hoi_18mbs"
+        text = ""
+        maxWidth = 100
+        maxHeight = 24
+        fixedsize = yes
+        alwaystransparent = yes
+    }
+end

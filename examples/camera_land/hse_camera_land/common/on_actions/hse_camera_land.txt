@@ -1,0 +1,16 @@
+# Writes the state in the middle of the view into the log. Nothing is told from far away.
+on_actions = {
+	on_startup = {
+		effect = { set_global_flag = hse_camera_land }
+	}
+	hse_on_camera_land = {
+		effect = {
+			if = {
+				limit = { check_variable = { global.hse_camera_height < 60 } }
+				add_to_variable = { global.example_lands = 1 }
+				set_variable = { global.example_land = global.hse_camera_state }
+				log = "looking at state [?global.hse_camera_state] from height [?global.hse_camera_height]"
+			}
+		}
+	}
+}

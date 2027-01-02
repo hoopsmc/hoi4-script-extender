@@ -1,0 +1,15 @@
+# Every AI country with many divisions looks for its victim once a month.
+on_actions = {
+	on_monthly = {
+		effect = {
+			if = {
+				limit = {
+					hse_feature_lua = yes
+					is_ai = yes
+					num_divisions > 40
+				}
+				lua = "council.rival"
+			}
+		}
+	}
+}

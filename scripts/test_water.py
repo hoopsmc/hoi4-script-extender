@@ -24,6 +24,27 @@ def bmp(path, bits, rows):
 
 
 class Water(unittest.TestCase):
+    def test_exact_course_turns_a_bend_without_tinting_the_next_branch_or_the_sea(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            bmp(folder / "provinces.bmp", 24, [bytes((1, 0, 0)) * 24 for _ in range(24)])
+            main = {(5, y) for y in range(3, 17)} | {(x, 16) for x in range(5, 23)}
+            branch = {(x, 10) for x in range(6, 21)}
+            bmp(folder / "rivers.bmp", 8, [
+                bytes(4 if (x, y) in main | branch else 255 for x in range(24)) for y in range(24)])
+            (folder / "definition.csv").write_text("1;0;0;1;land\n")
+            raw = water.channels("water 1\ncourse turn 5,3 5,16 22,16", folder)
+            head, line = raw.splitlines()
+            self.assertEqual(head, "rivers 1 24 24")
+            tiles = {int(i): int(v, 16) for i, v in (p.split("@") for p in line.split()[2:])}
+            def covered(x, y):
+                return (tiles.get(y // 8 * 3 + x // 8, 0) >> (y % 8 * 8 + x % 8)) & 1
+            self.assertTrue(all(covered(*p) for p in main))
+            self.assertFalse(any(covered(*p) for p in branch))
+            self.assertFalse(covered(22, 21))
+            with self.assertRaises(ValueError):
+                water.channels("water 1\ncourse turn 5,3 1,1", folder)
+
     def test_a_river_is_followed_from_the_south_with_both_banks(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
