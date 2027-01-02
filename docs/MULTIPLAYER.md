@@ -25,7 +25,7 @@ The setting lasts for the whole process, including any private campaign you open
 | In a normal launch, the host alone can request `hse_pause_hold` | Pause holds in visual mode or on clients. The solo lesson extension stays off for everyone in shared play |
 | Your date text | |
 | Changes to windows (`interface`, `gfx`, `localisation`) | All `hse_on_` actions |
-| | Films, camera, campaign memory, orders to units, drops, war goals, messages, combat lines |
+| | Films, camera, campaign memory, Lua, orders to units, drops, war goals, messages, combat lines |
 
 Restart the game before you join or host if you played a private campaign first. Borders and terrain that it changed are put back when the shared map opens. A way between two provinces stays in the game's memory as a closed one until you quit.
 

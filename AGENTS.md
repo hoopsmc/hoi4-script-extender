@@ -5,9 +5,9 @@ Use the demo mod, examples and validation scripts to exercise the interface.
 
 ## Build and test
 - Use Windows x64, Rust, Visual Studio build tools and Python 3. Work from the repository root.
-- Build examples with `cargo build --release --locked --examples`.
-- Run `cargo build --release --locked --features scene`. Point HSE_TEST_PROFILE at the absolute target/release folder for the next command.
-- Run `cargo test --release --locked --features scene --target-dir target/tests`, restore the previous variable and run `python scripts/abilities.py --check`.
+- Set CARGO_PROFILE_RELEASE_PANIC to unwind, then build examples with `cargo build --release --locked --examples --features scene,lua`.
+- Run `cargo build --release --locked --features scene,lua`. Point HSE_TEST_PROFILE at the absolute target/release folder for the next command.
+- Run `cargo test --release --locked --features scene,lua --target-dir target/tests`, restore the previous variable and run `python scripts/abilities.py --check`.
 - Run `cargo test --release --locked` as in `CONTRIBUTING.md`. Game-dependent checks can skip when game files are absent.
 - Run `cargo test --release --locked --manifest-path setup/Cargo.toml` and `cargo build --release --locked --manifest-path setup/Cargo.toml`.
 

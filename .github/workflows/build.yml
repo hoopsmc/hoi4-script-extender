@@ -8,12 +8,16 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # A Lua error has to pass through Rust's frames. See src/lua.rs.
+      CARGO_PROFILE_DEV_PANIC: unwind
+      CARGO_PROFILE_RELEASE_PANIC: unwind
     steps:
       - uses: actions/checkout@v4
-      - run: cargo build --release --locked --examples
-      - run: cargo build --release --locked --features scene
+      - run: cargo build --release --locked --examples --features scene,lua
+      - run: cargo build --release --locked --features scene,lua
       # Tests use unwinding. Keep their library separate from the DLL for Setup.
-      - run: cargo test --release --locked --features scene --no-fail-fast --target-dir target/tests
+      - run: cargo test --release --locked --features scene,lua --no-fail-fast --target-dir target/tests
         env:
           HSE_TEST_PROFILE: ${{ github.workspace }}/target/release
       - run: python scripts/abilities.py --check

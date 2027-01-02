@@ -5,9 +5,10 @@
 mod fx;
 
 use crate::build_table::{Build, Code, code};
+use crate::camera::local_player;
 use crate::flags::{self, Flag};
 use crate::memory::{self, read};
-use crate::{hour, log, moments, stubs, war_goals};
+use crate::{hour, log, moments, stubs};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use std::time::{Duration, Instant};
@@ -24,7 +25,6 @@ struct Layout {
     // a caller and the local-player lookup. The first 15 bytes are whole
     // stack/register instructions without branches or relative operands.
     checks: [Code; 5],
-    player: usize,
 }
 
 const LAYOUTS: &[(&str, Layout)] = &[
@@ -36,9 +36,8 @@ const LAYOUTS: &[(&str, Layout)] = &[
                 code(0x1a18e5b, 0x09ca_83e0_726b_b785),
                 code(0x1a18fa5, 0x9a0d_8779_5869_ab99),
                 code(0x1a18ad2, 0x5534_609e_c6d1_3a81),
-                code(0x1bc044e, 0xf9aa_7ae6_9788_53c0),
+                local_player::CHECK,
             ],
-            player: 0x4b0,
         },
     ),
 ];
@@ -202,14 +201,14 @@ pub(super) unsafe fn uninstall() {
 }
 
 pub(super) fn clear() {
+    crate::river_colour::clear();
     LIT.store(false, SeqCst);
     if let Ok(mut view) = VIEW.lock() {
         *view = None;
     }
 }
 
-// Re-read the table head every time. Cache only the numeric index, and
-// recheck its tag so a tag switch or a new campaign cannot borrow a light.
+
 fn country(
     base: usize,
     build: &Build,
@@ -217,21 +216,7 @@ fn country(
     player: i32,
     index: &mut Option<usize>,
 ) -> Option<Lamp> {
-    if player <= 0 {
-        return None;
-    }
-    let layout = moments::places(war_goals::BUILDS, build.sha256).ok()?;
-    let list = moments::pointers(
-        game.checked_add(layout.country_list)?,
-        game.checked_add(layout.country_count)?,
-    );
-    let matches = |&at: &usize| {
-        at != 0 && at.checked_add(layout.country_tag).and_then(read::<i32>) == Some(player)
-    };
-    let cached = (*index).filter(|&i| list.get(i).is_some_and(matches));
-    *index = cached.or_else(|| list.iter().position(matches));
-    let at = *list.get((*index)?)?;
-    let store = read::<usize>(at.checked_add(layout.country_flags)?)?;
+    let store = local_player::country_store(build, game, player, index)?;
     request(&flags::ours(base, build, store))
 }
 
@@ -241,7 +226,7 @@ pub(super) fn poll(current: Option<(hour::Campaign, bool)>) {
     if ENTRY.load(SeqCst) == 0 {
         return;
     }
-    let Some((campaign, _)) = current.filter(|_| offered()) else {
+    let Some((campaign, single)) = current.filter(|_| offered()) else {
         clear();
         return;
     };
@@ -257,10 +242,6 @@ pub(super) fn poll(current: Option<(hour::Campaign, bool)>) {
     let Some((base, build)) = hour::paint_source(campaign) else {
         return;
     };
-    let Ok(layout) = moments::places(LAYOUTS, build.sha256) else {
-        clear();
-        return;
-    };
     let screen_slot = base + build.in_game_screen;
     let Some(screen) = read::<usize>(screen_slot).filter(|&s| s != 0) else {
         clear();
@@ -270,12 +251,13 @@ pub(super) fn poll(current: Option<(hour::Campaign, bool)>) {
         clear();
         return;
     };
-    let Some(player) = read::<i32>(game.saturating_add(layout.player)) else {
+    let Some(player) = local_player::tag(&build, game) else {
         clear();
         return;
     };
+    let global = flags::global(base, &build);
     let wanted = country(base, &build, game, player, &mut index)
-        .or_else(|| request(&flags::global(base, &build)))
+        .or_else(|| request(&global))
         .filter(|lamp| {
             if lamp.dark {
                 super::HEIGHT_OK.load(SeqCst)
@@ -286,6 +268,7 @@ pub(super) fn poll(current: Option<(hour::Campaign, bool)>) {
     if hour::running() || hour::loading() || hour::paint_campaign() != current {
         return;
     }
+    crate::river_colour::poll(single, &global);
     let old = previous
         .filter(|(tag, _)| *tag == player)
         .and_then(|(_, fade)| fade);
@@ -335,7 +318,7 @@ fn sample() -> Option<[u32; 3]> {
     if !LIT.load(SeqCst) || hour::loading() || !offered() {
         return None;
     }
-    let fade = {
+    let (lamp, amount) = {
         let slot = VIEW.lock().ok()?;
         let view = slot.as_ref()?;
         if view.generation != hour::generation()
@@ -343,9 +326,9 @@ fn sample() -> Option<[u32; 3]> {
         {
             return None;
         }
-        view.fade?
+        let fade = view.fade?;
+        (fade.lamp, fade.amount(Instant::now()))
     };
-    let amount = fade.amount(Instant::now());
     if amount <= 0.0 {
         return None;
     }
@@ -374,7 +357,7 @@ fn sample() -> Option<[u32; 3]> {
         }
     }
     Some(encode(
-        fade.lamp,
+        lamp,
         amount,
         [p.x, p.y],
         [bounds.right, bounds.bottom],
@@ -389,11 +372,15 @@ unsafe extern "system" fn fill(out: usize, renderer: usize, frame: usize) {
     if out == 0 || !memory::writable(out, 0x1a0) {
         return;
     }
-    let words = sample().unwrap_or_default();
+    let words = crate::river_colour::encode(sample().unwrap_or_default());
     for (offset, value) in [0x15c, 0x198, 0x19c].into_iter().zip(words) {
         unsafe { ((out + offset) as *mut u32).write_unaligned(value) };
     }
 }
+
+#[cfg(test)]
+#[path = "ground_overlay_tests.rs"]
+mod overlay_tests;
 
 #[cfg(test)]
 mod tests {
@@ -477,7 +464,3 @@ mod tests {
         assert!(fx::post(b"unrelated").is_none());
     }
 }
-
-#[cfg(test)]
-#[path = "ground_overlay_tests.rs"]
-mod overlay_tests;

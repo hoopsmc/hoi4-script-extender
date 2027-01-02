@@ -1,0 +1,7 @@
+camera 1
+
+# Line 5 has only one of its two places.
+path faulty_tour
+at 3013
+hold 2500
+end

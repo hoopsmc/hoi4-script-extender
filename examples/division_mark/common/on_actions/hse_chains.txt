@@ -1,0 +1,6 @@
+# A mark holds only when the mod says so, except the mark `held`.
+on_actions = {
+	on_startup = {
+		effect = { set_global_flag = hse_mark_holds_chained }
+	}
+}

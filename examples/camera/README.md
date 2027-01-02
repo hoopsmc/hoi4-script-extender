@@ -88,6 +88,10 @@ one path.
 
 ## Give the player control
 
+A scene with a `gui` line before its first stop keeps the game's interface on
+screen instead of the black bars, so a mod's own captions and song controls stay
+visible. **Skip** and **Escape** still end it. Other clicks stay blocked.
+
 Press **Escape** to stop a shot. The game still sees the key. A shot needs the
 game in front, all mouse buttons up and half a second without input. A recent
 click or unpause can settle first without stopping the clock. Further typing,

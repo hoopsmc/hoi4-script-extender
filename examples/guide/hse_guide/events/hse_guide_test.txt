@@ -1,0 +1,51 @@
+add_namespace = hse_guide_test
+
+country_event = {
+	id = hse_guide_test.1
+	hidden = yes
+	is_triggered_only = yes
+	immediate = {
+	    if = {
+	        limit = { has_country_flag = hse_guide_test_pending }
+	        clr_country_flag = hse_guide_test_pending
+	        if = {
+	            limit = { has_country_flag = hse_guide_test_armed }
+	            clr_country_flag = hse_guide_test_armed
+	            if = {
+	                limit = {
+	                    is_ai = no
+	                    hse_feature_guide_pointer = yes
+	                    has_country_flag = hse_guide_open
+	                    hse_guide_test_visible = yes
+	                    NOT = { any_other_country = { is_ai = no } }
+	                }
+	                set_country_flag = { flag = hse_guide_to_menu days = 1 }
+	            }
+	            else = { hse_guide_leave = yes }
+	        }
+	    }
+	}
+}
+
+# Allow the console to close and the player to release the opening input.
+country_event = {
+    id = hse_guide_test.2
+    hidden = yes
+    is_triggered_only = yes
+    immediate = {
+        if = {
+            limit = {
+                has_country_flag = hse_guide_test_pending
+                has_country_flag = hse_guide_test_armed
+                hse_feature_guide_pointer = yes
+                hse_guide_test_visible = yes
+            }
+            set_country_flag = { flag = hse_guide_open days = 1 }
+            country_event = { id = hse_guide_test.1 hours = 1 }
+        }
+        else = {
+            clr_country_flag = hse_guide_test_pending
+            hse_guide_leave = yes
+        }
+    }
+}

@@ -42,6 +42,17 @@ license. Its crypto part comes from rust-crypto, Copyright (c) 2006-2009 Graydon
 2009-2013 Mozilla Foundation, and its arithmetic from fiat-crypto, Copyright (c) 2015-2020 the
 fiat-crypto authors, all also under this license text.
 
+Only a build with the feature "lua" contains the following, all under this MIT license text:
+Lua 5.4, Copyright (C) 1994-2026 Lua.org, PUC-Rio. mlua and mlua-sys, Copyright (c) 2019-2021
+A. Orlenko, Copyright (c) 2017 rlua. bstr and memchr, Copyright (c) 2015-2019 Andrew Gallant. cfg-if,
+Copyright (c) 2014 Alex Crichton. either, Copyright (c) 2015. libc, lock_api, num-traits, parking_lot,
+parking_lot_core and rustc-hash, Copyright (c) 2014-2016 The Rust Project Developers. maybe-dangling,
+Copyright (c) 2023 Daniel Henry-Mantilla. scopeguard, Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and
+scopeguard developers. smallvec, Copyright (c) 2018 The Servo Project Developers.
+
+Lua inside the game's own files, its automatic tooltips and the reload of game files build on
+reClausewitz by Ropyxa, used with permission.
+
 The library also contains the Rust standard library, Copyright The Rust Project Developers, and
 windows-sys, Copyright Microsoft Corporation, both under the same MIT license text. Tables for letters
 in the Rust standard library come from Unicode under this license:

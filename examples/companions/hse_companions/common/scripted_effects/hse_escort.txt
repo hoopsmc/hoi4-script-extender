@@ -1,0 +1,15 @@
+# Germany starts 1936 with one division in state 52.
+hse_escort = {
+    if = {
+        limit = { tag = GER hse_feature_companions = yes hse_feature_division_mark = yes }
+        52 = {
+            every_state_division = {
+                random_select_amount = 1
+                log = "hse: mark escort"
+            }
+        }
+    }
+}
+hse_dismiss_escort = {
+    every_country_division = { log = "hse: unmark escort" }
+}

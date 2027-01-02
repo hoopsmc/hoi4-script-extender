@@ -334,6 +334,7 @@ impl Guard {
         ms: u32,
         duration: u32,
         caption: Option<std::sync::Arc<str>>,
+        gui: bool,
         trace: bool,
     ) -> Result<(), &'static str> {
         if !self.live() {
@@ -342,7 +343,7 @@ impl Guard {
         if inside(self.window as HWND) {
             unsafe { SetCursor(std::ptr::null_mut()) };
         }
-        super::scene_hud::present(screen, self.window, self.id, ms, duration, caption, trace)
+        super::scene_hud::present(screen, self.window, self.id, ms, duration, caption, gui, trace)
     }
 
     fn attached(&self) -> bool {

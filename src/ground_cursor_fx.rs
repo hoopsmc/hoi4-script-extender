@@ -22,7 +22,8 @@ pub(super) const LAMP: &str = r#"
         uint position = asuint( hseLampPos );
         uint style = asuint( hseLampData.x );
         uint tint = asuint( hseLampData.y );
-        if ( ( position >> 26 ) != 14u || ( style >> 29 ) != 2u || ( tint >> 29 ) != 2u )
+        uint tag = position >> 26;
+        if ( ( tag != 14u && ( tag & 56u ) != 16u ) || ( style >> 29 ) != 2u || ( tint >> 29 ) != 2u )
             return 0.0f;
         if ( ( ( style & 262144u ) != 0u ) != darkLand ) return 0.0f;
         return float( tint & 255u ) / 255.0f;
@@ -43,6 +44,9 @@ pub(super) const LAMP: &str = r#"
         float softness = float( ( style >> 11 ) & 127u ) / 100.0f;
         float3 tint = float3( ( packedTint >> 22 ) & 127u, ( packedTint >> 15 ) & 127u,
                               ( packedTint >> 8 ) & 127u ) / 127.0f;
+        uint tag = position >> 26;
+        if ( ( tag & 56u ) == 16u )
+            tint = float3( ( packedTint >> 16 ) & 15u, ( packedTint >> 12 ) & 15u, ( packedTint >> 8 ) & 15u ) / 15.0f;
         float d = length( ( uv - lampUv ) * float2( aspect, 1.0f ) );
         float inside = 1.0f - smoothstep( radius - max( 0.0009f, softness * radius ), radius, d );
         if ( lampUv.x > 1.0f ) inside = 0.0f;

@@ -1,388 +1,2065 @@
 {
  "game": "1.20.3.0.bb4c (9926), Windows",
  "present": "hse_present",
- "groups": [
+ "intro": "Windows x64, game version 1.20.3.0.bb4c (9926). The extender is a small program that gives mods things the script of the game cannot do.\n\nYou and your players need it installed: [install and remove](../README.md#install-and-remove).\n\nWords used on these pages:\n\n- **Trigger file**: a small file you copy into your mod. Its trigger, such as `hse_feature_map`, answers no in the plain game and yes while the extender has switched the ability on. Ask it before you use the ability.\n- **Flag**: you ask for most abilities with an ordinary global, country or state flag. The game saves flags, so a flag you leave in place works again after loading.\n- **On_action**: script of yours that the extender runs when something happens. ROOT, FROM and FROM.FROM are the countries or states it is about.\n- **Game hour**: most flags are read after each hour of game time. Let the clock run to see the result.\n- **Map pixels**: a place on the map, counted on the province picture of the map (`map/provinces.bmp`), as x and z.\n- **hse.log**: the log of the extender, `%LOCALAPPDATA%\\hoi4-script-extender\\hse.log`. It says why something stayed off or why a line of yours was refused.\n- **Numbers in the examples**: `64` is a state ID, `3007` and `6488` are province IDs. Use the ones of your map.\n- **Private game**: single player. In a shared game the extender switches its rules off. See [Multiplayer](MULTIPLAYER.md).\n\nUse your mod as a folder. In a zipped mod every `hse_` trigger file still answers no, even when on_actions run, so a fallback can run next to them. In a shared game a trigger read at startup can still answer yes.\n\n`hse_present` answers yes while the extender runs at all. `hse_feature_terrain_filter` answers like `hse_feature_map`. `hse_feature_native` belongs to [native parts](INTERFACE.md#native-parts), and the release loads none. The pages are made from [abilities.json](abilities.json).",
+ "wishes": [
+  [
+   "react when a battle is won",
+   "battles"
+  ],
+  [
+   "react when the player takes a decision",
+   "decision-taken"
+  ],
+  [
+   "close a state to all troops",
+   "close-open-state"
+  ],
+  [
+   "make a state glow on the map",
+   "ground-glow"
+  ],
+  [
+   "change the weather",
+   "state-weather"
+  ],
+  [
+   "pause the game while my window is open",
+   "pause-hold"
+  ],
+  [
+   "show a short film with the camera",
+   "scene"
+  ],
+  [
+   "change how many battles hurt",
+   "battle-strength"
+  ],
+  [
+   "change a window without replacing its file",
+   "insertions"
+  ],
+  [
+   "find the errors of my mod",
+   "faults"
+  ]
+ ],
+ "pages": [
   {
-   "group": "Moments",
-   "about": "On_actions that the extender runs. \"Time only\" means: not for changes made by script while the game is paused.",
-   "abilities": [
-    {
-     "what": "A province changes controller",
-     "script": "`hse_on_province_captured`",
-     "trigger": "hse_feature_province_captured",
-     "notes": "ROOT new controller, FROM old, FROM.FROM state. Advancing troops, not decisions, events, console or peace. Not in closed states. Time only",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Land battle starts, is won, is lost",
-     "script": "`hse_on_battle_started`, `_won`, `_lost`",
-     "trigger": "hse_feature_battles",
-     "notes": "Once per country of a side. ROOT country, FROM first enemy, FROM.FROM state. Time only",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Technology finished",
-     "script": "`hse_on_technology_finished`, `..._finished_<technology>`",
-     "trigger": "hse_feature_technology",
-     "notes": "ROOT country. Time only",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Focus chosen",
-     "script": "`hse_on_focus_started`, `..._started_<focus>`",
-     "trigger": "hse_feature_focus_start",
-     "notes": "ROOT country. A choice made in pause arrives after the next hour",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Focus finished",
-     "script": "`hse_on_focus_finished`, `..._finished_<focus>`",
-     "trigger": "hse_feature_focus",
-     "notes": "ROOT country, after the reward. Time only",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Building level finished",
-     "script": "`hse_on_building_finished`, `..._finished_<building>`",
-     "trigger": "hse_feature_construction",
-     "notes": "ROOT builder, FROM state, once per level. Time only",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Building destroyed",
-     "script": "`hse_on_building_destroyed`, `..._destroyed_<building>`",
-     "trigger": "hse_feature_construction",
-     "notes": "ROOT country holding the location, FROM state. Damage left no working level. Whether bombing counts is open. Time only",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Division removed or deployed",
-     "script": "`hse_on_division_destroyed`, `hse_on_division_deployed`",
-     "trigger": "hse_feature_divisions",
-     "notes": "ROOT is the owning country. Reports battle losses, surrender, disbanding, scripted destruction or deletion, training and scripted creation. Transfers, ships, intel decoys and loading a save stay silent. Bulk template removal and other unrecognized routes are excluded",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Ship sunk",
-     "script": "`hse_on_ship_sunk`",
-     "trigger": "hse_feature_naval",
-     "notes": "ROOT owner of the ship, FROM the sinker. Time only",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Naval battle won or lost",
-     "script": "`hse_on_naval_battle_won`, `_lost`",
-     "trigger": "hse_feature_naval",
-     "notes": "Once per country of a side, FROM first enemy. Time only",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Decision taken",
-     "script": "`hse_on_decision_taken`, `..._taken_<decision>`",
-     "trigger": "hse_feature_decisions",
-     "notes": "ROOT country. Player, AI and script activation",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Trade ordered",
-     "script": "`hse_on_trade_made`",
-     "trigger": "hse_feature_trade",
-     "notes": "ROOT buyer, FROM seller. A changed amount is reported again. Not for trade made by script",
-     "state": "seen in the game"
-    },
-    {
-     "what": "States of a war goal",
-     "script": "`set_country_flag = hse_read_war_goals` in `on_declare_war`. For each state, `hse_on_war_goal_state` and `..._state_<type>`",
-     "trigger": "hse_feature_war_goals",
-     "notes": "ROOT country, FROM enemy, FROM.FROM state. `hse_on_war_goals_read` fires once per enemy targeted by a war goal, after its states, without FROM.FROM. A goal can name zero states. A country with no goals in active wars gets no on-actions",
-     "state": "seen in the game"
-    }
+   "id": "moments",
+   "title": "Moments",
+   "about": "On_actions the extender runs when something happens. Each block goes into your own on_actions file. Without the extender the game never calls them, and there is no error.",
+   "anchors": [
+    "moments"
    ]
   },
   {
-   "group": "World",
-   "about": "The map follows the flags. Clearing a flag brings the old state back (a way closes instead).",
-   "abilities": [
-    {
-     "what": "Close or open a state",
-     "script": "`set_state_flag = hse_closed` or `hse_open` (state scope)",
-     "trigger": "hse_feature_map",
-     "notes": "Closed wins",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Raise or sink one stage of a prepared island (experimental)",
-     "script": "`hse_land_rise_<name> = yes` or `hse_land_sink_<name> = yes`",
-     "trigger": "hse_feature_land",
-     "notes": "[Generate the effects](LAND.md) for empty states. One saved stage per island. Requires the original map shaders. Visuals and in-game loading are unverified",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Change a state's terrain",
-     "script": "`set_state_flag = hse_terrain_<category>` (state scope)",
-     "trigger": "hse_feature_map",
-     "notes": "Use a land terrain such as `marsh`. A campaign log confirmed the change and restoration in all seven provinces of Iceland. Competing terrain requests for one state cancel each other",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Change one province's terrain",
-     "script": "`set_global_flag = hse_terrain_<province>_<category>`",
-     "trigger": "hse_feature_province_terrain",
-     "notes": "Overrides the state's terrain. Different requests for one province cancel each other",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Close a border",
-     "script": "`set_global_flag = hse_border_closed_<a>_<b>`",
-     "trigger": "hse_feature_border",
-     "notes": "Neighbouring land provinces. Closed takes priority. The change was logged in a campaign. Unit routing still needs a game check",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Open an impassable border",
-     "script": "`set_global_flag = hse_border_open_<a>_<b>`",
-     "trigger": "hse_feature_border",
-     "notes": "Only for neighbouring land provinces. Straits keep their own rules. A campaign log confirmed that the border opened and closed again. Unit movement through it remains unverified",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Colour the ground of a state",
-     "script": "`set_state_flag = { flag = hse_ground_burned value = 60 }` in state scope. Also `hse_ground_frost` or `hse_ground_dark`",
-     "trigger": "hse_feature_ground",
-     "notes": "Cosmetic. Set tint strength with `value` (20% to 90% in steps of 10 percentage points). Burned takes priority over frost, then dark. Near the coast, shallow water can show stepped edges",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Pulse a red or blue glow at the edge of a state",
-     "script": "`set_state_flag = hse_ground_glow_red` or `hse_ground_glow_blue` (state scope)",
-     "trigger": "hse_feature_ground",
-     "notes": "Red takes priority over blue. Both colours were visible near and far over Brandenburg and Saxony. The pulse is subtle",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Give a state a pulsing gold edge",
-     "script": "`set_state_flag = hse_ground_glow_gold` (state scope). Clear the flag to restore the previous colour",
-     "trigger": "hse_feature_ground_gold",
-     "notes": "Within each style, red and green take priority over gold, then blue. A glow currently takes priority over tints. Use red as a fallback on older builds with ground support",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Give a state a green edge",
-     "script": "`set_state_flag = { flag = hse_ground_glow_green value = 60 }` in state scope",
-     "trigger": "hse_feature_ground_glow",
-     "notes": "Choose red, green, gold, blue, violet or white. Use strengths from 20 to 90. Clear the same flag to remove the light",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Pulse while the game is paused",
-     "script": "`set_state_flag = { flag = hse_ground_pulse_green value = 80 }` in state scope",
-     "trigger": "hse_feature_ground_pulse",
-     "notes": "A full pulse takes four real seconds. It takes priority over an ordinary glow",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Pass a light from state to state",
-     "script": "`hse_wave_beacon_start = yes` in country scope after compiling the [example route](../examples/waves/README.md)",
-     "trigger": "hse_feature_ground_wave",
-     "notes": "Loop in real time, including on pause. The phase can differ after a reload. Stop with `hse_wave_beacon_stop = yes`",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Spread light from a neighbouring state",
-     "script": "`set_state_flag = { flag = hse_ground_spread_green value = 14 }` beside a green glow in state scope",
-     "trigger": "hse_feature_ground_spread",
-     "notes": "The light spreads through the province network over 14 game days. Clear both flags to remove it. See [light and weather](LIGHT.md)",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Move the snow line",
-     "script": "`set_global_flag = { flag = hse_snow_line value = 60 }`",
-     "trigger": "hse_feature_ground_snowline",
-     "notes": "Set a height from 0 to 100. The line moves over 20 game days. Set `hse_snow_line_from` to the previous percentage for a custom starting level. The state flag `hse_ground_snowline` sets a seasonal local line",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Show weather over a state",
-     "script": "`set_state_flag = { flag = hse_weather_snowstorm value = 80 }` in state scope",
-     "trigger": "hse_feature_ground_weather",
-     "notes": "Use `hse_weather_ash`, `hse_weather_cloud` or `hse_weather_fog` for other pictures. These effects leave simulation weather and attrition alone",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Play a spatial sound effect at a map position",
-     "script": "`set_global_flag = { flag = hse_sound_x value = 2817 }`, the same with `hse_sound_z`, then `set_global_flag = hse_sound_at_bells_big_ben_normal`",
-     "trigger": "hse_feature_positioned_sound",
-     "notes": "Use a one-shot 3D effect with a falloff curve. The camera chooses the nearest copy of the map at the seam. Private games only",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Light the map around the pointer",
-     "script": "`set_country_flag = { flag = hse_cursor_light value = 210 days = 7 }`",
-     "trigger": "hse_feature_cursor_light",
-     "notes": "Use `hse_cursor_light_dark` to light only darkened land. The beam follows the local pointer during a pause. See [Cursor light](CURSOR_LIGHT.md)",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Send a wave of colour along a river, lake or sea",
-     "script": "`set_global_flag = { flag = hse_water_blood_nile value = 100 }`. Set `hse_water_spread_nile` to 12 first for a 12-second wave",
-     "trigger": "hse_feature_water",
-     "notes": "Generate `hse/water.txt` with `python scripts/water.py examples/water/nile.txt --map <map folder> --mod <mod>`. Choose blood, red, green, black, gold, blue, white or violet. Rivers in the same province change together. White freezes the sea under normal lighting and leaves active game stripes alone. Other colours temporarily cover occupation stripes and ground effects in those provinces",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Way between far provinces (experimental)",
-     "script": "`set_global_flag = hse_way_<a>_<b>`",
-     "trigger": "hse_feature_tunnel",
-     "notes": "Unknown whether AI, pathfinding and supply use it. A closed border wins. Clearing the way leaves an impassable border",
-     "state": "tested without the game"
-    }
+   "id": "map",
+   "title": "Map",
+   "about": "Flags that change states, provinces and borders. Clearing a flag brings the old state of the map back.",
+   "anchors": [
+    "world"
    ]
   },
   {
-   "group": "Rules and screen",
-   "about": "",
-   "abilities": [
-    {
-     "what": "Set the game speed each hour",
-     "script": "`set_global_flag = { flag = hse_speed value = 3 }`",
-     "trigger": "hse_feature_time",
-     "notes": "Value 1 to 5, set each hour. Conflicting speeds leave the current speed alone",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Hold a speed for an event",
-     "script": "`set_global_flag = { flag = hse_speed value = 5 days = 3 }`",
-     "trigger": "hse_feature_speed_lock",
-     "notes": "A timed request keeps the speed through the speed controls. Pause remains available. Clear the flag to end early. See [Temporary event controls](../examples/event_controls/README.md)",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Temporarily prevent manual pausing",
-     "script": "`set_global_flag = { flag = hse_no_pause value = 1 days = 3 }`",
-     "trigger": "hse_feature_no_pause",
-     "notes": "Only the pause key and button are affected while running. Unpause, automatic pauses and menus still work. Loading a private save clears this restriction. See `examples/event_controls`",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Pause once",
-     "script": "`set_global_flag = hse_pause`",
-     "trigger": "hse_feature_time",
-     "notes": "The flag is cleared",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Hide or replace the date",
-     "script": "`set_global_flag = hse_date_hidden` or `hse_date_text_<loc key>`",
-     "trigger": "hse_feature_time",
-     "notes": "Hidden wins. Two different text keys leave the normal date. Refreshes with the top bar",
-     "state": "seen in the game"
-    },
-    {
-     "what": "Set organisation to zero for your divisions in land battles",
-     "script": "`set_country_flag = hse_battle_retreat` (country scope)",
-     "trigger": "hse_feature_battle_orders",
-     "notes": "Applies once. The game decides whether divisions move or stop attacking. Setting both win and retreat flags in the same hour cancels both",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Set organisation to zero for enemy divisions in land battles",
-     "script": "`set_country_flag = hse_battle_win` (country scope)",
-     "trigger": "hse_feature_battle_orders",
-     "notes": "Applies once to opponents in your battles, including reserves. The game decides the outcome. Setting both win and retreat flags in the same hour cancels both",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Plan a parachute landing",
-     "script": "`set_country_flag = hse_drop_<province>` (country scope)",
-     "trigger": "hse_feature_drop",
-     "notes": "Paratroopers of one army that stand on an air base get the target. The lowest target number is considered first. Failures are logged",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Change strength or organisation in battle",
-     "script": "`set_country_flag = { flag = hse_battle_strength value = 20 }` or `hse_battle_organisation`",
-     "trigger": "hse_feature_battle_orders",
-     "notes": "Percent of each fighting division's maximum, may be negative. Once",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Hide messages",
-     "script": "`set_global_flag = hse_messages_hidden` or `hse_diplomatic_messages_hidden`, also with your own ending such as `_mymod`. Set it before an effect and clear it after",
-     "trigger": "hse_feature_messages",
-     "notes": "After the first game hour since launch, the extender checks the flags as messages arrive. Event windows, including `news_event`, stay visible. A hidden request may time out unseen",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Production lines down to 0 factories",
-     "script": "`set_global_flag = hse_lines_can_stop`",
-     "trigger": "hse_feature_lines",
-     "notes": "Lets the \"-\" button reach 0",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Change a window or other text file of the game without replacing it",
-     "script": "a file in `hse/insertions/` of your mod, see [insertions](#insertions)",
-     "trigger": "hse_feature_insertions",
-     "notes": "Several mods can change the same file. A piece without its place is named in the log. Not for zipped mods",
-     "state": "seen in the game"
-    }
+   "id": "light",
+   "title": "Light and weather",
+   "about": "Colours, light and weather on the map. The [light and weather guide](../LIGHT.md) explains how the light behaves."
+  },
+  {
+   "id": "time",
+   "title": "Time and pause",
+   "about": "Game speed, pause and the date.",
+   "anchors": [
+    "rules-and-screen"
    ]
   },
   {
-   "group": "Films, cameras and lessons",
-   "about": "Check the feature trigger before starting an effect. Supply its fallback file from the matching example. The download contains everything here except campaign memory, which needs your own build.",
-   "abilities": [
-    {
-     "what": "Visit a list of places and return to the original view",
-     "script": "`set_country_flag = hse_scene_play_outbreak` on the local player. Supply `hse/scenes.txt`",
-     "trigger": "hse_feature_scene",
-     "notes": "Up to 600 real seconds including the return. Listen for `hse_on_scene_finished_outbreak` and `hse_on_scene_skipped_outbreak`. The mod supplies the event and fallback. See `examples/scenes`",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Time narration and effects while moving several models",
-     "script": "`effect hse_mail_escort = yes` in the [Air Mail example](../examples/object/README.md)",
-     "trigger": "hse_feature_scene_cues",
-     "notes": "Use `line 4 caption voice`, `cue 8 thunder` and `actor 7124 -12 -8`. The requesting country handles each cue. Skip drops future cues. The game owns any sound already playing.",
-     "state": "tested without the game"
-    },
-    {
-     "what": "Carry a map model along the camera route",
-     "script": "Create a scripted entity with a unique id. Add `carry 7123` below `follow 160 24` in the scene recipe",
-     "trigger": "hse_feature_scene",
-     "notes": "The mod owns the model and its animation. The campaign saves its pose. A scene can report selected stops and state crossings. See [Air Mail](../examples/object/README.md)",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Play a camera path",
-     "script": "`set_country_flag = hse_camera_play_<path>` on the local player or `set_global_flag = hse_camera_stop`",
-     "trigger": "hse_feature_camera",
-     "notes": "Declare up to 1,024 shots across mods in `hse/camera.txt`. A bad path is skipped individually. A country can use `hse_on_camera_finished` or `hse_on_camera_finished_<path>` to start the next scene. See `examples/camera`",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Keep a solo lesson paused across a save",
-     "script": "While holding `hse_pause_hold`, `set_country_flag = hse_guide_pause` for the player. Clear it on exit",
-     "trigger": "hse_feature_guide_pause",
-     "notes": "Windows 9926. No two-minute timeout for a marked lesson. Space and the pause button win. A queued window for the same player gets a fresh two minutes. See [Guide](../examples/guide/README.md)",
-     "state": "experimental, pending a game check"
-    },
-    {
-     "what": "Pause until a window closes",
-     "script": "`set_global_flag = { flag = hse_pause_hold value = 3 }` and `clr_global_flag = hse_pause_hold`",
-     "trigger": "hse_feature_pause_hold",
-     "notes": "Reasons 1 to 9. Releases its own pause on clear or after 120 real seconds. Manual control wins. Only the host sends orders in shared play. See `examples/event_controls`",
-     "state": "experimental, pending a game check. Shared play unverified"
-    },
-    {
-     "what": "Recall a choice in a later campaign",
-     "script": "`set_country_flag = { flag = hse_remember_<slot> value = 2 }`, `set_country_flag = hse_recall_<slot>` or `set_country_flag = hse_forget_<slot>`",
-     "trigger": "hse_feature_campaign_memory",
-     "build_feature": "campaign-memory",
-     "notes": "Declare slots in `hse/memory.txt`. Recall sends `hse_on_recall_<slot>_<number>` or `hse_on_recall_<slot>_empty`. The choice lives in the local Windows profile. See `examples/memory` for replies, limits and erasure",
-     "state": "experimental, pending a game check"
-    }
+   "id": "battles",
+   "title": "Battles and units",
+   "about": "Orders for divisions, battles and plans."
+  },
+  {
+   "id": "interface",
+   "title": "Interface",
+   "about": "Windows, messages, counters and the pointer.",
+   "anchors": [
+    "insertions"
    ]
+  },
+  {
+   "id": "films",
+   "title": "Films and camera",
+   "about": "Camera moves and short scenes. Check the trigger before you start one."
+  },
+  {
+   "id": "sound",
+   "title": "Sound",
+   "about": "Sounds at a place on the map."
+  },
+  {
+   "id": "lua",
+   "title": "Lua",
+   "about": "Write effects and triggers of your mod in Lua."
+  },
+  {
+   "id": "errors",
+   "title": "Errors and debugging",
+   "about": "Find the faults of your mod."
+  }
+ ],
+ "where": {
+  "single": "Single player. In a shared game it does nothing.",
+  "picture": "Single player. Also in a shared game when the extender runs in [visual mode](../MULTIPLAYER.md): it changes only what one player sees. A shared game has not been tried.",
+  "debug": "Single player, game started with `-debug`.",
+  "shared": "Single player. In a shared game it may also work for the host. Nobody has tried it.",
+  "view": "Single player. Also in a shared game: it changes only what one player sees. A shared game has not been tried."
+ },
+ "builds": {
+  "camera": "It needs the download with camera or scenes.",
+  "scene": "It needs the download with scenes.",
+  "campaign-memory": "It needs the download with campaign memory.",
+  "lua": "It is in the download from version 0.4.0."
+ },
+ "sure": {
+  "seen": "Seen in the game.",
+  "tested": "Tested without the game. Nobody has seen it in the game yet.",
+  "experimental": "Experimental. Only the code was checked. It waits for a test in the game."
+ },
+ "abilities": [
+  {
+   "id": "province-captured",
+   "page": "moments",
+   "name": "A province changes controller",
+   "trigger": "hse_feature_province_captured",
+   "line": "Your mod learns when advancing troops take a province.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_province_captured",
+    "do": "add_to_variable = { my_mod_captures = 1 }"
+   },
+   "sure": "seen",
+   "back": [
+    "ROOT: the new controller. FROM: the old one. FROM.FROM: the state.",
+    "Every change of controller while the game works out a game hour, mostly by advancing troops.",
+    "A change made while the game stands, such as by the console or by an option the player picks in a pause, is not reported. Impassable states, closed ones too, report nothing."
+   ],
+   "when": [
+    "At the end of the game hour in which it happens.",
+    "Only while the clock runs."
+   ],
+   "code": "src/captures.rs: detour; src/events.rs: note"
+  },
+  {
+   "id": "battles",
+   "page": "moments",
+   "name": "A land battle starts, is won, is lost",
+   "trigger": "hse_feature_battles",
+   "line": "Your mod can react to every land battle.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_battle_won",
+    "do": "add_to_variable = { my_mod_victories = 1 }",
+    "else": "if = {\n\tlimit = { has_war = yes }\n\tadd_to_variable = { my_mod_victories = 0.25 }\n}"
+   },
+   "sure": "seen",
+   "back": [
+    "Three on_actions: `hse_on_battle_started`, `hse_on_battle_won`, `hse_on_battle_lost`.",
+    "ROOT: a country of that side. FROM: the first enemy. FROM.FROM: the state.",
+    "Each runs once for every country of a side."
+   ],
+   "when": [
+    "At the end of the game hour in which it happens.",
+    "Only while the clock runs."
+   ],
+   "picture": [
+    "war.webp",
+    "In Ethiopia states glow red as battles start, and one turns to ash when its battle is won"
+   ],
+   "code": "src/battles.rs: add_combat, battle_end"
+  },
+  {
+   "id": "technology",
+   "page": "moments",
+   "name": "A technology is finished",
+   "trigger": "hse_feature_technology",
+   "line": "Your mod learns which technology a country finished.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_technology_finished_radio",
+    "do": "add_political_power = 10"
+   },
+   "sure": "tested",
+   "back": [
+    "`hse_on_technology_finished` for every technology and `hse_on_technology_finished_<technology>` for one.",
+    "ROOT: the country.",
+    "Also when script gives a technology during a game hour, not when it does so while the game stands."
+   ],
+   "when": [
+    "At the end of the game hour. Only while the clock runs."
+   ],
+   "code": "src/technology.rs: set_level, after_hour"
+  },
+  {
+   "id": "focus-started",
+   "page": "moments",
+   "name": "A focus is chosen",
+   "trigger": "hse_feature_focus_start",
+   "line": "Your mod can react when a country begins a focus.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_focus_started",
+    "do": "add_political_power = 5"
+   },
+   "sure": "seen",
+   "back": [
+    "`hse_on_focus_started` and `hse_on_focus_started_<focus>`.",
+    "ROOT: the country."
+   ],
+   "when": [
+    "At the end of the next game hour. A choice made while paused is kept until then."
+   ],
+   "code": "src/focus_start.rs: execute"
+  },
+  {
+   "id": "focus-finished",
+   "page": "moments",
+   "name": "A focus is finished",
+   "trigger": "hse_feature_focus",
+   "line": "Your mod can react after the reward of a focus.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_focus_finished",
+    "do": "add_political_power = 5"
+   },
+   "sure": "tested",
+   "back": [
+    "`hse_on_focus_finished` and `hse_on_focus_finished_<focus>`.",
+    "ROOT: the country.",
+    "A focus that script completes while the game stands, such as by an option picked in a pause, is not reported."
+   ],
+   "when": [
+    "At the end of the game hour in which it happens.",
+    "Only while the clock runs."
+   ],
+   "code": "src/focus.rs: complete"
+  },
+  {
+   "id": "building-finished",
+   "page": "moments",
+   "name": "A building level is finished",
+   "trigger": "hse_feature_construction",
+   "line": "Your mod learns what was built, and where.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_building_finished_infrastructure",
+    "do": "add_political_power = 5"
+   },
+   "sure": "tested",
+   "back": [
+    "`hse_on_building_finished` and `hse_on_building_finished_<building>`.",
+    "ROOT: the builder. FROM: the state. Once for each level."
+   ],
+   "when": [
+    "At the end of the game hour in which it happens.",
+    "Only while the clock runs."
+   ],
+   "code": "src/construction.rs: level_done, after_hour"
+  },
+  {
+   "id": "building-destroyed",
+   "page": "moments",
+   "name": "A building is destroyed",
+   "trigger": "hse_feature_construction",
+   "line": "Your mod learns when damage leaves no working level of a building.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_building_destroyed",
+    "do": "add_stability = -0.01"
+   },
+   "sure": "tested",
+   "back": [
+    "`hse_on_building_destroyed` and `hse_on_building_destroyed_<building>`.",
+    "ROOT: the country that holds the place. FROM: the state.",
+    "Nobody knows yet if bombing counts."
+   ],
+   "when": [
+    "At the end of the game hour in which it happens.",
+    "Only while the clock runs."
+   ],
+   "code": "src/construction.rs: damage, after_hour"
+  },
+  {
+   "id": "divisions",
+   "page": "moments",
+   "name": "A division is deployed or destroyed",
+   "trigger": "hse_feature_divisions",
+   "line": "Your mod learns when a country gains or loses a division.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_division_destroyed",
+    "do": "add_to_variable = { my_mod_losses = 1 }"
+   },
+   "sure": "tested",
+   "back": [
+    "`hse_on_division_destroyed` and `hse_on_division_deployed`. ROOT: the owner.",
+    "Counted: battle losses, overrun, surrender, disbanding, deletion by script, training and creation by script.",
+    "Not counted: transfers, ships, decoy divisions, loading a save, removing a whole template at once."
+   ],
+   "when": [
+    "At the end of the next game hour. It also notes what happens while the game is paused."
+   ],
+   "code": "src/divisions.rs: remove, defer, add"
+  },
+  {
+   "id": "ship-sunk",
+   "page": "moments",
+   "name": "A ship is sunk",
+   "trigger": "hse_feature_naval",
+   "line": "Your mod learns who lost a ship and who sank it.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_ship_sunk",
+    "do": "add_war_support = -0.01"
+   },
+   "sure": "seen",
+   "back": [
+    "ROOT: the owner of the ship. FROM: the country that sank it. There is no FROM when no country sank it."
+   ],
+   "when": [
+    "At the end of the game hour in which it happens.",
+    "Only while the clock runs."
+   ],
+   "code": "src/naval.rs: ship_sunk"
+  },
+  {
+   "id": "naval-battles",
+   "page": "moments",
+   "name": "A naval battle is won or lost",
+   "trigger": "hse_feature_naval",
+   "line": "Your mod can react to battles at sea.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_naval_battle_won",
+    "do": "add_war_support = 0.01"
+   },
+   "sure": "seen",
+   "back": [
+    "`hse_on_naval_battle_won` and `hse_on_naval_battle_lost`.",
+    "ROOT: a country of that side. FROM: the first enemy. Once for each country."
+   ],
+   "when": [
+    "At the end of the game hour in which it happens.",
+    "Only while the clock runs."
+   ],
+   "code": "src/naval.rs: side_result"
+  },
+  {
+   "id": "decision-taken",
+   "page": "moments",
+   "name": "A decision is taken",
+   "trigger": "hse_feature_decisions",
+   "line": "Your mod learns when the player, the AI or script takes a decision.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_decision_taken",
+    "do": "add_to_variable = { my_mod_decisions = 1 }"
+   },
+   "sure": "seen",
+   "back": [
+    "`hse_on_decision_taken` and `hse_on_decision_taken_<decision>`.",
+    "ROOT: the country.",
+    "For a targeted decision the target is not passed on."
+   ],
+   "when": [
+    "At the end of the next game hour. It also notes what happens while the game is paused."
+   ],
+   "code": "src/decisions.rs: take"
+  },
+  {
+   "id": "trade",
+   "page": "moments",
+   "name": "Trade is ordered",
+   "trigger": "hse_feature_trade",
+   "line": "Your mod learns who buys from whom.",
+   "example": {
+    "kind": "on",
+    "on": "hse_on_trade_made",
+    "do": "add_political_power = 1"
+   },
+   "sure": "seen",
+   "back": [
+    "ROOT: the buyer. FROM: the seller.",
+    "A changed amount is reported again. The end of a trade and trade made by script are not reported. The amount is not passed on."
+   ],
+   "when": [
+    "At the end of the next game hour. It also notes what happens while the game is paused."
+   ],
+   "code": "src/trade.rs: execute"
+  },
+  {
+   "id": "war-goals",
+   "page": "moments",
+   "name": "States of a war goal",
+   "trigger": "hse_feature_war_goals",
+   "line": "Your mod can ask which states a war is about.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "common/on_actions/my_mod.txt",
+      "on_actions = {\n\ton_declare_war = {\n\t\teffect = {\n\t\t\tif = {\n\t\t\t\tlimit = { hse_feature_war_goals = yes }\n\t\t\t\tset_country_flag = hse_read_war_goals\n\t\t\t}\n\t\t\telse = {\n\t\t\t\tadd_war_support = 0.01\n\t\t\t}\n\t\t}\n\t}\n\thse_on_war_goal_state = {\n\t\teffect = {\n\t\t\tFROM.FROM = { set_state_flag = my_mod_war_aim }\n\t\t}\n\t}\n\thse_on_war_goals_read = {\n\t\teffect = {\n\t\t\tadd_political_power = 10\n\t\t}\n\t}\n}"
+     ]
+    ]
+   },
+   "sure": "seen",
+   "takes": [
+    "Country flag `hse_read_war_goals`. The extender clears it after reading."
+   ],
+   "back": [
+    "`hse_on_war_goal_state` once for each state, and `hse_on_war_goal_state_<type of war goal>`, such as `_take_state`.",
+    "ROOT: your country. FROM: the enemy. FROM.FROM: the state.",
+    "`hse_on_war_goals_read` then runs once for each enemy, without FROM.FROM, also when no state was named.",
+    "A country with no war goals in a running war gets nothing."
+   ],
+   "when": [
+    "At the end of the next game hour, so only while the clock runs."
+   ],
+   "code": "src/war_goals.rs: after_hour, tell"
+  },
+  {
+   "id": "map-clicks",
+   "page": "moments",
+   "name": "A click on the map",
+   "trigger": "hse_feature_map_clicks",
+   "line": "Your mod can react to a click on the map, also while paused.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "common/on_actions/my_mod.txt",
+      "on_actions = {\n\ton_startup = {\n\t\teffect = {\n\t\t\tif = {\n\t\t\t\tlimit = { hse_feature_map_clicks = yes }\n\t\t\t\tset_global_flag = hse_map_clicks\n\t\t\t}\n\t\t\telse = {\n\t\t\t\tlog = \"my_mod: map clicks need the extender\"\n\t\t\t}\n\t\t}\n\t}\n\thse_on_map_clicked = {\n\t\teffect = {\n\t\t\tif = {\n\t\t\t\tlimit = { check_variable = { global.hse_clicked_state > 0 } }\n\t\t\t\tset_variable = { my_mod_state = global.hse_clicked_state }\n\t\t\t}\n\t\t}\n\t}\n}"
+     ]
+    ]
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_map_clicks` for the left button, `hse_map_right_clicks` for the right one.",
+    "With the right button flag set, the game gives no order on a right click."
+   ],
+   "back": [
+    "`hse_on_map_clicked` and `hse_on_map_right_clicked`. ROOT: the player. FROM: the state, none at sea.",
+    "Variables `global.hse_clicked_province` and `global.hse_clicked_state`.",
+    "Clicks on windows, unit counters and drag frames do not count."
+   ],
+   "when": [
+    "At once, also while paused.",
+    "Do not change the player's country or load a game here. Events with a delay wait until the clock runs."
+   ],
+   "since": "0.4.0",
+   "more": [
+    [
+     "Example mod",
+     "../../examples/map_clicks"
+    ]
+   ],
+   "code": "src/map_clicks.rs: clicked, before, after, send"
+  },
+  {
+   "id": "camera-land",
+   "page": "moments",
+   "name": "The land in the middle of the view",
+   "trigger": "hse_feature_camera_land",
+   "line": "Your mod knows which state the player looks at.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "common/on_actions/my_mod.txt",
+      "on_actions = {\n\ton_startup = {\n\t\teffect = {\n\t\t\tif = {\n\t\t\t\tlimit = { hse_feature_camera_land = yes }\n\t\t\t\tset_global_flag = hse_camera_land\n\t\t\t}\n\t\t\telse = {\n\t\t\t\tlog = \"my_mod: the view is not known without the extender\"\n\t\t\t}\n\t\t}\n\t}\n\thse_on_camera_land = {\n\t\teffect = {\n\t\t\tset_variable = { my_mod_seen_state = global.hse_camera_state }\n\t\t}\n\t}\n}"
+     ]
+    ]
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_camera_land`."
+   ],
+   "back": [
+    "`hse_on_camera_land`. ROOT: the player. FROM: the state.",
+    "`global.hse_camera_state` (0 at sea), `global.hse_camera_province`, `global.hse_camera_height` (0 nearest, 100 farthest)."
+   ],
+   "when": [
+    "The variables follow the view as it moves. The on_action comes when another state is in the middle and the view has rested for 0.4 seconds, also while paused."
+   ],
+   "since": "0.4.0",
+   "more": [
+    [
+     "Example mod",
+     "../../examples/camera_land"
+    ]
+   ],
+   "code": "src/camera_land.rs: after, Watch::step"
+  },
+  {
+   "id": "close-open-state",
+   "page": "map",
+   "name": "Close or open a state",
+   "trigger": "hse_feature_map",
+   "line": "Your mod can stop all troops from entering a state, or let them into an impassable one.",
+   "example": {
+    "kind": "decision",
+    "do": "64 = { set_state_flag = hse_closed }",
+    "else": "64 = { damage_building = { type = infrastructure damage = 3 } }"
+   },
+   "sure": "seen",
+   "takes": [
+    "State flag `hse_closed` or `hse_open`. Only whether the flag is set counts, not its value."
+   ],
+   "when": [
+    "At the next game hour. A flag set while the game is paused waits until the clock runs.",
+    "Also at once when a save has loaded or a new campaign starts.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "Closed wins over open."
+   ],
+   "picture": [
+    "closed.webp",
+    "Red states along the front in Ethiopia turn blue when the front closes"
+   ],
+   "code": "src/map.rs: one_state, after_hour"
+  },
+  {
+   "id": "state-terrain",
+   "page": "map",
+   "name": "Change the terrain of a state",
+   "trigger": "hse_feature_map",
+   "line": "Every province of a state becomes another land terrain.",
+   "example": {
+    "kind": "decision",
+    "do": "64 = { set_state_flag = hse_terrain_marsh }"
+   },
+   "sure": "seen",
+   "takes": [
+    "State flag `hse_terrain_<category>`, for example `hse_terrain_marsh`. Use a land terrain of your game.",
+    "`hse_terrain_marsh_forest` turns only forest into marsh, unless your map has its own category with this name.",
+    "A name that is no land terrain changes nothing. The log says so."
+   ],
+   "when": [
+    "At the next game hour. A flag set while the game is paused waits until the clock runs.",
+    "Also at once when a save has loaded or a new campaign starts.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "Two different terrains for one state cancel each other."
+   ],
+   "code": "src/map.rs: one_state, terrain, Choice::add"
+  },
+  {
+   "id": "province-terrain",
+   "page": "map",
+   "name": "Change the terrain of one province",
+   "trigger": "hse_feature_province_terrain",
+   "line": "One province becomes another terrain.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = hse_terrain_3007_forest"
+   },
+   "sure": "seen",
+   "takes": [
+    "Global flag `hse_terrain_<province>_<category>` with a land province that belongs to a state. Use a land terrain of your game.",
+    "A name that is no land terrain changes nothing. The log says so. A wrong province number does nothing."
+   ],
+   "when": [
+    "At the next game hour. A flag set while the game is paused waits until the clock runs.",
+    "Also at once when a save has loaded or a new campaign starts.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "It wins over the terrain of the state.",
+    "Two different terrains for one province cancel each other."
+   ],
+   "code": "src/province_terrain.rs: wishes; src/map.rs: one_state"
+  },
+  {
+   "id": "close-border",
+   "page": "map",
+   "name": "Close a border",
+   "trigger": "hse_feature_border",
+   "line": "No unit can cross between two neighbouring land provinces.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = hse_border_closed_3007_6488"
+   },
+   "sure": "seen",
+   "takes": [
+    "Global flag `hse_border_closed_<a>_<b>` with two neighbouring land provinces, in any order. Replace the numbers with your own.",
+    "Provinces that are no neighbours: nothing happens and the log says so."
+   ],
+   "back": [
+    "Nothing. The extender wrote the change into its log in a campaign. Nobody has watched units try to cross yet."
+   ],
+   "when": [
+    "At the next game hour. A flag set while the game is paused waits until the clock runs.",
+    "Also at once when a save has loaded or a new campaign starts.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "Closed wins over open and over a way."
+   ],
+   "code": "src/border.rs: after_hour, pair"
+  },
+  {
+   "id": "open-border",
+   "page": "map",
+   "name": "Open an impassable border",
+   "trigger": "hse_feature_border",
+   "line": "An impassable border between two neighbours becomes a normal one.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = hse_border_open_3007_6488"
+   },
+   "sure": "seen",
+   "takes": [
+    "Global flag `hse_border_open_<a>_<b>` with two neighbouring land provinces. It changes only an impassable border. It does not change straits, the crossings over water."
+   ],
+   "back": [
+    "Nothing. Nobody has watched units cross it yet."
+   ],
+   "when": [
+    "At the next game hour. A flag set while the game is paused waits until the clock runs.",
+    "Also at once when a save has loaded or a new campaign starts.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "Closed wins over open."
+   ],
+   "code": "src/border.rs: after_hour"
+  },
+  {
+   "id": "way",
+   "page": "map",
+   "name": "A way between far provinces",
+   "trigger": "hse_feature_tunnel",
+   "line": "Two provinces that do not touch become neighbours.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = hse_way_3007_6488"
+   },
+   "sure": "tested",
+   "takes": [
+    "Global flag `hse_way_<a>_<b>` with two land provinces that do not touch. Only whether the flag is set counts, not its value.",
+    "Provinces that are already neighbours: nothing happens and the log says so.",
+    "Nobody knows if the AI, route finding and supply use the way.",
+    "Clearing the flag leaves an impassable border."
+   ],
+   "when": [
+    "At the next game hour. A flag set while the game is paused waits until the clock runs.",
+    "Also at once when a save has loaded or a new campaign starts.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "A closed border wins."
+   ],
+   "code": "src/tunnel.rs: after_hour"
+  },
+  {
+   "id": "island",
+   "page": "map",
+   "name": "Raise or sink a prepared island",
+   "trigger": "hse_feature_land",
+   "line": "An island you prepared comes out of the sea, or goes under.",
+   "example": {
+    "kind": "decision",
+    "do": "hse_land_rise_myisland = yes"
+   },
+   "sure": "tested",
+   "takes": [
+    "Effects `hse_land_rise_<name>` and `hse_land_sink_<name>`. The tool [`scripts/land.py`](../../scripts/land.py) makes them for you, see the guide below. Replace `myisland` with your name.",
+    "Each use moves the island by one stage. A stage is one state.",
+    "To sink, the state must belong to the owner you named and be fully under its control, and be empty: no capital, population, divisions, buildings or resources. Else nothing moves and the global flag `hse_land_blocked_<name>` is set.",
+    "It needs the original map shaders. All active mods together can hold 12 islands."
+   ],
+   "when": [
+    "The picture changes at once, also while the game is paused. Troops can use the state after the next game hour.",
+    "The game saves the stage."
+   ],
+   "more": [
+    [
+     "Land in stages",
+     "../LAND.md"
+    ]
+   ],
+   "back": [
+    "The global variable `hse_land_stage_<name>` holds the number of stages above the sea."
+   ],
+   "code": "src/land.rs: select, read_plan, claims; scripts/land.py: generate; src/map.rs: one_state"
+  },
+  {
+   "id": "ground-tint",
+   "page": "light",
+   "name": "Colour the ground of a state",
+   "trigger": "hse_feature_ground",
+   "line": "The ground of a state looks burned, frozen or dark.",
+   "example": {
+    "kind": "decision",
+    "do": "64 = { set_state_flag = { flag = hse_ground_burned value = 60 } }"
+   },
+   "sure": "seen",
+   "takes": [
+    "State flag `hse_ground_burned`, `hse_ground_frost` or `hse_ground_dark`.",
+    "Value 20 to 90 sets the strength in steps of 10. 2 to 19 count as 20 and 91 to 100 as 90. Without a value you get the normal strength.",
+    "It changes only the picture. Near the coast shallow water can show steps."
+   ],
+   "when": [
+    "After the next game hour.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "A pulse wins over a glow. A route of light wins over both.",
+    "A glow or pulse shows on top of burned, frozen or dark ground. Of these three, burned wins over frost and frost over dark."
+   ],
+   "where": "picture",
+   "picture": [
+    "burned.webp",
+    "Burned ground spreads across Spain"
+   ],
+   "code": "src/ground.rs kind_of, colour; src/ground_light.rs paint"
+  },
+  {
+   "id": "ground-glow",
+   "page": "light",
+   "name": "Glow at the edge of a state",
+   "trigger": "hse_feature_ground",
+   "line": "A red or blue light pulses at the edge of a state.",
+   "example": {
+    "kind": "decision",
+    "do": "64 = { set_state_flag = hse_ground_glow_red }"
+   },
+   "sure": "seen",
+   "takes": [
+    "State flag `hse_ground_glow_red` or `hse_ground_glow_blue`. The pulse is soft."
+   ],
+   "when": [
+    "After the next game hour.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "With two glows on one state the first of red, green, gold, blue, violet, white wins.",
+    "A pulse wins over a glow. A route of light wins over both.",
+    "A glow or pulse shows on top of burned, frozen or dark ground. Of these three, burned wins over frost and frost over dark."
+   ],
+   "where": "picture",
+   "picture": [
+    "two.webp",
+    "A red glow around Berlin and a blue glow around Dresden"
+   ],
+   "code": "src/ground.rs kind_of, colour; src/ground_light.rs paint"
+  },
+  {
+   "id": "gold-glow",
+   "page": "light",
+   "name": "A gold edge",
+   "trigger": "hse_feature_ground_gold",
+   "line": "A state gets a gold edge.",
+   "example": {
+    "kind": "decision",
+    "do": "64 = { set_state_flag = hse_ground_glow_gold }",
+    "else": "64 = { set_state_flag = hse_ground_glow_red }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "State flag `hse_ground_glow_gold`."
+   ],
+   "when": [
+    "After the next game hour.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "With two glows on one state the first of red, green, gold, blue, violet, white wins.",
+    "A pulse wins over a glow. A route of light wins over both.",
+    "A glow or pulse shows on top of burned, frozen or dark ground. Of these three, burned wins over frost and frost over dark."
+   ],
+   "where": "picture",
+   "code": "src/ground.rs kind_of, colour; src/ground_light.rs paint"
+  },
+  {
+   "id": "colour-glow",
+   "page": "light",
+   "name": "An edge in one of six colours",
+   "trigger": "hse_feature_ground_glow",
+   "line": "A state gets an edge in the colour and strength you choose.",
+   "example": {
+    "kind": "decision",
+    "do": "64 = { set_state_flag = { flag = hse_ground_glow_green value = 60 } }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "State flag `hse_ground_glow_<colour>`: red, green, gold, blue, violet or white.",
+    "Value 20 to 90 sets the strength in steps of 10. 2 to 19 count as 20 and 91 to 100 as 90. Without a value you get the normal strength."
+   ],
+   "when": [
+    "After the next game hour.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "With two glows on one state the first of red, green, gold, blue, violet, white wins.",
+    "A pulse wins over a glow. A route of light wins over both.",
+    "A glow or pulse shows on top of burned, frozen or dark ground. Of these three, burned wins over frost and frost over dark."
+   ],
+   "where": "picture",
+   "code": "src/ground.rs kind_of, colour; src/ground_light.rs paint"
+  },
+  {
+   "id": "pulse",
+   "page": "light",
+   "name": "A pulse that runs on pause",
+   "trigger": "hse_feature_ground_pulse",
+   "line": "A state pulses, also while the game is paused.",
+   "example": {
+    "kind": "decision",
+    "do": "64 = { set_state_flag = { flag = hse_ground_pulse_green value = 80 } }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "State flag `hse_ground_pulse_<colour>` with the six colours of the edge.",
+    "One pulse takes four real seconds.",
+    "Value 20 to 90 sets the strength in steps of 10. 2 to 19 count as 20 and 91 to 100 as 90. Without a value you get the normal strength."
+   ],
+   "when": [
+    "After the next game hour.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "together": [
+    "With two pulses on one state the first of red, green, gold, blue, violet, white wins.",
+    "A pulse wins over a glow. A route of light wins over both.",
+    "A glow or pulse shows on top of burned, frozen or dark ground. Of these three, burned wins over frost and frost over dark."
+   ],
+   "where": "picture",
+   "code": "src/ground.rs kind_of, colour; src/ground_light.rs paint"
+  },
+  {
+   "id": "light-wave",
+   "page": "light",
+   "name": "Light that passes from state to state",
+   "trigger": "hse_feature_ground_wave",
+   "line": "A light runs along a route of states that you draw.",
+   "example": {
+    "kind": "decision",
+    "do": "hse_wave_beacon_start = yes"
+   },
+   "sure": "experimental",
+   "takes": [
+    "First build your route with the tool of the example. It writes the effects `hse_wave_<name>_start` and `hse_wave_<name>_stop`. `beacon` is the route of the example.",
+    "Use the effects in country scope."
+   ],
+   "when": [
+    "After the next game hour.",
+    "A route with `ms` steps, like `beacon`, loops in real time, also on pause. A route with `hours` steps moves with the game clock."
+   ],
+   "together": [
+    "A pulse wins over a glow. A route of light wins over both.",
+    "A glow or pulse shows on top of burned, frozen or dark ground. Of these three, burned wins over frost and frost over dark."
+   ],
+   "where": "picture",
+   "more": [
+    [
+     "Build a route",
+     "../../examples/waves/README.md"
+    ]
+   ],
+   "code": "src/ground.rs wave; scripts/waves.py"
+  },
+  {
+   "id": "light-spread",
+   "page": "light",
+   "name": "Light that spreads from a neighbour",
+   "trigger": "hse_feature_ground_spread",
+   "line": "A light grows across a state over some game days.",
+   "example": {
+    "kind": "decision",
+    "do": "64 = {\n\tset_state_flag = { flag = hse_ground_glow_green value = 60 }\n\tset_state_flag = { flag = hse_ground_spread_green value = 14 }\n}"
+   },
+   "sure": "experimental",
+   "takes": [
+    "State flag `hse_ground_spread_<colour>` with the six colours of the edge. Value: the game days.",
+    "The same state needs the glow or pulse flag of this colour, or burned, frozen or dark ground. Without one of them nothing shows.",
+    "The light starts at the border to a state that already has this colour. With no such neighbour it starts in the middle.",
+    "Clear both flags to remove the light."
+   ],
+   "when": [
+    "After the next game hour. It grows with the game clock.",
+    "The game saves the flags. Setting the days flag again starts over."
+   ],
+   "where": "picture",
+   "more": [
+    [
+     "Light guide",
+     "../LIGHT.md"
+    ]
+   ],
+   "code": "src/ground_front.rs Front::request, layers"
+  },
+  {
+   "id": "snow-line",
+   "page": "light",
+   "name": "Move the snow line",
+   "trigger": "hse_feature_ground_snowline",
+   "line": "The height where snow begins moves up or down.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = { flag = hse_snow_line value = 60 }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_snow_line`, 0 to 100 percent of the land height. 0 covers all land, 100 adds no snow. Without a value it is 1. The line moves over 20 game days.",
+    "`hse_snow_line_from` sets where it starts. Set it together with `hse_snow_line`.",
+    "The state flag `hse_ground_snowline` sets a line for one state that follows the season."
+   ],
+   "when": [
+    "After the next game hour.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "where": "picture",
+   "more": [
+    [
+     "Light guide",
+     "../LIGHT.md"
+    ]
+   ],
+   "code": "src/ground_light.rs snowline, monthly_line, climate",
+   "together": [
+    "A state line wins over the global one. Burned, frozen or dark ground and travelling lights hide the snow line of their state."
+   ]
+  },
+  {
+   "id": "weather-picture",
+   "page": "light",
+   "name": "Show weather over a state",
+   "trigger": "hse_feature_ground_weather",
+   "line": "A state looks like it has a storm. The real weather stays.",
+   "example": {
+    "kind": "decision",
+    "do": "64 = { set_state_flag = { flag = hse_weather_snowstorm value = 80 } }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "State flag `hse_weather_snowstorm`, `hse_weather_ash`, `hse_weather_cloud` or `hse_weather_fog`. The value is the strength, as with the ground colours.",
+    "Add `_125`, `_155` or `_185` to the name to show it only on higher land.",
+    "No effect on the real weather or attrition."
+   ],
+   "when": [
+    "After the next game hour.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "where": "picture",
+   "more": [
+    [
+     "Light guide",
+     "../LIGHT.md"
+    ]
+   ],
+   "code": "src/ground_light.rs weather, climate",
+   "together": [
+    "Snowstorm wins over ash, then cloud, then fog.",
+    "Burned, frozen or dark ground and travelling lights hide the weather picture of their state."
+   ]
+  },
+  {
+   "id": "state-weather",
+   "page": "light",
+   "name": "Change the real weather",
+   "trigger": "hse_feature_state_weather",
+   "line": "Your mod sets temperature, snow, rain and sky of a state.",
+   "example": {
+    "kind": "decision",
+    "do": "64 = {\n\tset_state_flag = { flag = hse_weather_temperature value = -25 days = 2 }\n\tset_state_flag = { flag = hse_weather_sky value = 4 days = 2 }\n}"
+   },
+   "sure": "experimental",
+   "takes": [
+    "State flags: `hse_weather_temperature` (-90 to 60 Celsius), `hse_weather_snow` and `hse_weather_rain` (0 to 100 percent).",
+    "`hse_weather_sky`: 1 rain, 2 storm, 3 snowfall, 4 blizzard, 5 sandstorm, 6 clear. It covers every whole weather region the state touches.",
+    "A value outside these ranges is ignored. Omit `days` to hold an order until you clear it."
+   ],
+   "when": [
+    "After the next game hour.",
+    "Loading a save clears the orders."
+   ],
+   "together": [
+    "Two different skies for one region leave the sky to the game."
+   ],
+   "since": "0.4.0",
+   "more": [
+    [
+     "Details",
+     "../../examples/event_controls/README.md"
+    ]
+   ],
+   "code": "src/weather.rs Request::parse, Plan, loaded"
+  },
+  {
+   "id": "cursor-light",
+   "page": "light",
+   "name": "Light around the pointer",
+   "trigger": "hse_feature_cursor_light",
+   "line": "A circle of light follows the mouse pointer over the map.",
+   "example": {
+    "kind": "decision",
+    "do": "set_country_flag = { flag = hse_cursor_light value = 210 days = 7 }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "Country flag `hse_cursor_light` on the player, or the same name as a global flag. The country flag wins.",
+    "The value is the radius in pixels, 24 to 1600. Without a value it is 210.",
+    "`hse_cursor_light_dark` instead lights only darkened land. `hse_cursor_light` wins over it.",
+    "Colour: `hse_cursor_red`, `hse_cursor_green`, `hse_cursor_blue`, 0 to 255. Soft edge: `hse_cursor_softness`, 0 to 100. Fade: `hse_cursor_fade_ms`, 0 to 5000. Set them beside the light."
+   ],
+   "when": [
+    "At once, also while the game is paused.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "where": "picture",
+   "more": [
+    [
+     "Cursor light",
+     "../CURSOR_LIGHT.md"
+    ]
+   ],
+   "code": "src/ground_cursor.rs request, poll"
+  },
+  {
+   "id": "river-colour",
+   "page": "light",
+   "name": "Colour a river from source to mouth",
+   "trigger": "hse_feature_river_colour",
+   "line": "A named river takes a colour along its whole length.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = { flag = hse_river_blood_nile value = 100 days = 3 }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_river_<colour>_<river>`, value 1 to 100: strength in percent. Without a value it is 1, which is hardly visible.",
+    "Colours: blood, red, green, black, gold, blue, white or violet.",
+    "You must first make the river list for your map with `scripts/water.py --channels`."
+   ],
+   "when": [
+    "At once, also while the game is paused.",
+    "Loading a save clears the flag."
+   ],
+   "build": "scene",
+   "since": "0.4.0",
+   "more": [
+    [
+     "Named rivers",
+     "../../examples/water/README.md"
+    ]
+   ],
+   "code": "src/river_colour.rs choice, poll, loaded",
+   "together": [
+    "Only one river at a time. Two river flags colour nothing."
+   ]
+  },
+  {
+   "id": "water-wave",
+   "page": "light",
+   "name": "A wave of colour over water",
+   "trigger": "hse_feature_water",
+   "line": "Colour runs along a river, lake or sea.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = { flag = hse_water_spread_nile value = 12 }\nset_global_flag = { flag = hse_water_blood_nile value = 100 }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_water_<colour>_<name>`: blood, red, green, black, gold, blue, white or violet. Value 2 to 100: strength. Below 20 counts as 20. Without a value it is 100.",
+    "`hse_water_spread_<name>`: seconds for the wave, 0 to 120.",
+    "First make `hse/water.txt` for your map, see the guide. Rivers in one province change together. White freezes the sea."
+   ],
+   "when": [
+    "At once, also while the game is paused.",
+    "The game saves the flag. Clear it to end the effect."
+   ],
+   "where": "picture",
+   "more": [
+    [
+     "Water",
+     "../../examples/water/README.md"
+    ]
+   ],
+   "code": "src/water.rs wishes, frame",
+   "together": [
+    "With two colours on one water the later one in the list above wins."
+   ]
+  },
+  {
+   "id": "map-values",
+   "page": "light",
+   "name": "Map effects by value",
+   "trigger": "hse_feature_map_values",
+   "line": "A number from your script reaches the map in the same second: a colour haze over the land, or your own shader.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "common/decisions/my_mod.txt",
+      "my_mod_category = {\n\tmy_mod_map_values = {\n\t\ticon = generic_political_discussion\n\t\tcost = 0\n\t\tfire_only_once = no\n\t\tcomplete_effect = {\n\t\t\tadd_to_variable = { global.my_corruption = 0.25 }\n\t\t\t# Without the extender the map cannot show it, so the decision says it.\n\t\t\tif = {\n\t\t\t\tlimit = { NOT = { hse_feature_map_values = yes } }\n\t\t\t\tadd_stability = -0.05\n\t\t\t}\n\t\t}\n\t}\n}"
+     ],
+     [
+      "common/decisions/categories/my_mod.txt",
+      "my_mod_category = {\n}"
+     ],
+     [
+      "hse/map_values.txt",
+      "# name       source                per  start\ncorruption   global.my_corruption  1\n\nhaze corruption colour=90,13,115 strength=0.6"
+     ]
+    ]
+   },
+   "sure": "experimental",
+   "where": "picture",
+   "takes": [
+    "A file `hse/map_values.txt` in your mod. One line names a value: `name source per start`. `per` and `start` can be left out.",
+    "`name`: up to 32 of a-z, 0-9 and `_`. All mods together have 32 names. Mods that use the same name share the value, and the first line counts.",
+    "`source`: `global.x` is a global variable, `x` is a variable of the player's country, `flag:hse_x` is the number of a global flag (whole numbers only).",
+    "`per`: the number that means 1.0. The default is 1 for a variable and 100 for a flag.",
+    "`start`: the value in the main menu and while a flag is not set. A variable that was never set is 0.",
+    "`haze name colour=r,g,b strength=0.6`: a colour over all land that grows with the value. `strength` is 0 to 1. At a value of 1 or more the colour covers that share of the ground.",
+    "A wrong file is ignored and stands in the list of errors. It needs Direct3D 11, not Vulkan."
+   ],
+   "back": [
+    "The trigger says yes when the game took the shader with your names.",
+    "In your own shader each name is `hse_value_<name>`, see the guide."
+   ],
+   "when": [
+    "Read about 20 times a second, also while the game is paused. The map glides to a new number in half a second.",
+    "The game saves the variables and flags, so the map shows them again after loading.",
+    "With `-debug` a saved file is read again: sources, `per` and `start` count at once. A new name or a new or changed haze needs a restart."
+   ],
+   "together": [
+    "Up to 32 names for all mods. If two mods give one name different lines, the first mod counts."
+   ],
+   "more": [
+    [
+     "Numbers from script on the map",
+     "../MAP_VALUES.md"
+    ],
+    [
+     "Example mod",
+     "../../examples/map_values"
+    ]
+   ],
+   "code": "src/map_values.rs: parse, Book::set, wanted, look, draw, reread"
+  },
+  {
+   "id": "speed",
+   "page": "time",
+   "name": "Set the game speed",
+   "trigger": "hse_feature_time",
+   "line": "Your mod sets the speed of the clock.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = { flag = hse_speed value = 3 }"
+   },
+   "sure": "seen",
+   "takes": [
+    "Global flag `hse_speed`, value 1 to 5. Without a value it is 1. Other numbers do nothing.",
+    "It is set again after each game hour. Clear the flag to give the speed back."
+   ],
+   "when": [
+    "After the next game hour.",
+    "The game saves the flag."
+   ],
+   "together": [
+    "There is one speed flag for all mods. Events that set it change each other's speed."
+   ],
+   "code": "src/time.rs after_hour; src/time_speed.rs apply"
+  },
+  {
+   "id": "speed-lock",
+   "page": "time",
+   "name": "Hold a speed for an event",
+   "trigger": "hse_feature_speed_lock",
+   "line": "The speed stays, also when the player presses the speed buttons.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = { flag = hse_speed value = 5 days = 3 }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_speed`, value 1 to 5, with `days`. A flag without `days` does not lock.",
+    "Pause still works."
+   ],
+   "when": [
+    "At the next game hour, or when somebody changes the speed. It ends when the days are over or you clear the flag."
+   ],
+   "picture": [
+    "speed.webp",
+    "The pointer presses the speed button and the speed does not change"
+   ],
+   "more": [
+    [
+     "Details",
+     "../../examples/event_controls/README.md"
+    ]
+   ],
+   "code": "src/event_speed.rs enforce; src/flags.rs timed"
+  },
+  {
+   "id": "no-pause",
+   "page": "time",
+   "name": "Stop the player from pausing",
+   "trigger": "hse_feature_no_pause",
+   "line": "For some days the pause key and button cannot stop the clock.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = { flag = hse_no_pause value = 1 days = 3 }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_no_pause` with value 1 and `days`.",
+    "The player can still unpause. Pauses by the game itself and menus still work."
+   ],
+   "when": [
+    "It holds for the `days` of the flag, and days only pass while the clock runs. Loading a save ends it."
+   ],
+   "more": [
+    [
+     "Details",
+     "../../examples/event_controls/README.md"
+    ]
+   ],
+   "code": "src/event_pause.rs restricted, loaded"
+  },
+  {
+   "id": "pause-once",
+   "page": "time",
+   "name": "Pause once",
+   "trigger": "hse_feature_time",
+   "line": "The game pauses.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = hse_pause"
+   },
+   "sure": "tested",
+   "takes": [
+    "Global flag `hse_pause`. The extender clears it."
+   ],
+   "when": [
+    "After the next game hour. If the game is already paused by then, it stays as it is."
+   ],
+   "code": "src/time.rs after_hour"
+  },
+  {
+   "id": "date",
+   "page": "time",
+   "name": "Hide or replace the date",
+   "trigger": "hse_feature_time",
+   "line": "The top bar shows no date, or your own text.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = hse_date_hidden"
+   },
+   "sure": "seen",
+   "takes": [
+    "Global flag `hse_date_hidden`, or `hse_date_text_<key>` with your localisation key."
+   ],
+   "when": [
+    "After the next game hour, so not while the game is paused. A later change of the flag shows when the game draws the date again.",
+    "Clear the flag to show the date again. The game saves the flag."
+   ],
+   "together": [
+    "Hidden wins. Two different text keys leave the normal date."
+   ],
+   "where": "view",
+   "picture": [
+    "date.webp",
+    "The date in the top bar reads Siege, day 1, then day 2"
+   ],
+   "code": "src/time.rs after_hour, date_detour"
+  },
+  {
+   "id": "pause-hold",
+   "page": "time",
+   "name": "Pause until your window closes",
+   "trigger": "hse_feature_pause_hold",
+   "line": "The game pauses when your window opens and goes on when it closes.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = { flag = hse_pause_hold value = 3 }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_pause_hold`, value 1 to 9: your reason.",
+    "Clear it with `clr_global_flag = hse_pause_hold` in every option that closes the window."
+   ],
+   "when": [
+    "At once. The game goes on when you clear the flag, or after 120 seconds of real time. A pause that the player or the game made stays.",
+    "If the game is already paused, it stays paused after your window closes.",
+    "When the player presses Space or the pause button, the player decides again. After loading a save, clear the flag before you set it again."
+   ],
+   "build": "camera",
+   "where": "shared",
+   "more": [
+    [
+     "Details",
+     "../../examples/event_controls/README.md"
+    ]
+   ],
+   "code": "src/pause_hold.rs frame, Phase::step"
+  },
+  {
+   "id": "guide-pause",
+   "page": "time",
+   "name": "A longer pause for a solo lesson",
+   "trigger": "hse_feature_guide_pause",
+   "line": "A lesson can keep the game paused for longer than two minutes.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = { flag = hse_pause_hold value = 1 }\nset_country_flag = hse_guide_pause"
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_pause_hold`, value 1 to 9, and country flag `hse_guide_pause` on the player. Clear both when the lesson ends."
+   ],
+   "when": [
+    "At once. No time limit. The player can still unpause with Space or the pause button.",
+    "If the game is already paused, it stays paused after the lesson ends."
+   ],
+   "build": "camera",
+   "more": [
+    [
+     "Guide",
+     "../../examples/guide/README.md"
+    ]
+   ],
+   "code": "src/pause_hold.rs Request::read, Phase::step"
+  },
+  {
+   "id": "battle-retreat",
+   "page": "battles",
+   "name": "Take all organisation from your own divisions",
+   "trigger": "hse_feature_battle_orders",
+   "line": "Your fighting divisions lose all organisation.",
+   "example": {
+    "kind": "decision",
+    "do": "set_country_flag = hse_battle_retreat",
+    "else": "army_experience = 10"
+   },
+   "sure": "tested",
+   "takes": [
+    "Country flag `hse_battle_retreat`. The extender clears it after the next game hour, also when none of your divisions is fighting."
+   ],
+   "back": [
+    "Nothing. The game decides if the divisions move or stop."
+   ],
+   "when": [
+    "At the next game hour. A flag set while the game is paused waits until the clock runs.",
+    "It works once. The extender clears the flag, also when none of your divisions is fighting."
+   ],
+   "together": [
+    "Retreat and win in the same hour cancel both."
+   ],
+   "code": "src/battle_orders.rs: after_hour, Game::add"
+  },
+  {
+   "id": "battle-win",
+   "page": "battles",
+   "name": "Take all organisation from the enemy",
+   "trigger": "hse_feature_battle_orders",
+   "line": "The divisions that fight against you lose all organisation.",
+   "example": {
+    "kind": "decision",
+    "do": "set_country_flag = hse_battle_win",
+    "else": "army_experience = 10"
+   },
+   "sure": "tested",
+   "takes": [
+    "Country flag `hse_battle_win`. Reserves count too."
+   ],
+   "back": [
+    "Nothing. The game decides how the battle ends."
+   ],
+   "when": [
+    "At the next game hour. A flag set while the game is paused waits until the clock runs.",
+    "It works once. The extender clears the flag, also when none of your divisions is fighting."
+   ],
+   "together": [
+    "Retreat and win in the same hour cancel both."
+   ],
+   "code": "src/battle_orders.rs: after_hour, Game::add"
+  },
+  {
+   "id": "battle-strength",
+   "page": "battles",
+   "name": "Add or take strength and organisation",
+   "trigger": "hse_feature_battle_orders",
+   "line": "Your fighting divisions get stronger or weaker.",
+   "example": {
+    "kind": "decision",
+    "do": "set_country_flag = { flag = hse_battle_strength value = 20 }\nset_country_flag = { flag = hse_battle_organisation value = 30 }",
+    "else": "army_experience = 10"
+   },
+   "sure": "tested",
+   "takes": [
+    "Country flags `hse_battle_strength` and `hse_battle_organisation`. The value is a percent of the full strength or organisation of each division. A negative value takes away.",
+    "Strength never drops to zero. Only land battles count."
+   ],
+   "when": [
+    "At the next game hour. A flag set while the game is paused waits until the clock runs.",
+    "It works once. The extender clears the flag, also when none of your divisions is fighting."
+   ],
+   "code": "src/battle_orders.rs: after_hour, Game::add"
+  },
+  {
+   "id": "drop",
+   "page": "battles",
+   "name": "Plan a parachute landing",
+   "trigger": "hse_feature_drop",
+   "line": "Your paratroopers get a target province.",
+   "example": {
+    "kind": "decision",
+    "do": "set_country_flag = hse_drop_3007"
+   },
+   "sure": "tested",
+   "takes": [
+    "Country flag `hse_drop_<province>`, with the number of a land province.",
+    "Paratroopers of one army must stand on an air base. With several targets the lowest number comes first."
+   ],
+   "when": [
+    "It takes at least two game hours: one for the order, one for the target. The extender then clears the flag.",
+    "It gives up after 48 game hours."
+   ],
+   "back": [
+    "Nothing. The game decides when and whether the planes fly. A flag that cannot work is cleared and the log says why."
+   ],
+   "code": "src/drop.rs: after_hour, begin, finish"
+  },
+  {
+   "id": "division-mark",
+   "page": "battles",
+   "name": "Mark one division and hold it",
+   "trigger": "hse_feature_division_mark",
+   "line": "Your mod marks one division, finds it again and can stop it from moving.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "common/decisions/my_mod.txt",
+      "# The two lines with `log` also load without the extender. Then they only write to the log.\nmy_mod_category = {\n\tmy_mod_mark = {\n\t\ticon = generic_political_discussion\n\t\tcost = 0\n\t\tcomplete_effect = {\n\t\t\tcapital_scope = {\n\t\t\t\tevery_state_division = {\n\t\t\t\t\trandom_select_amount = 1\n\t\t\t\t\tlog = \"hse: mark held\"\n\t\t\t\t}\n\t\t\t}\n\t\t\tif = {\n\t\t\t\tlimit = { NOT = { hse_feature_division_mark = yes } }\n\t\t\t\tadd_political_power = 10\n\t\t\t}\n\t\t}\n\t}\n}"
+     ],
+     [
+      "common/decisions/categories/my_mod.txt",
+      "my_mod_category = {\n}"
+     ]
+    ]
+   },
+   "sure": "experimental",
+   "takes": [
+    "Division scope. `hse_mark_division = <mark>`, `hse_unmark_division = <mark>`, trigger `hse_division_marked = <mark>`. A mark has up to 64 of a-z, 0-9 and `_`.",
+    "The plain game does not know these three words. A mod that must also load without the extender writes `log = \"hse: mark <mark>\"`, `log = \"hse: unmark <mark>\"` and the trigger `log = \"hse: marked <mark>\"`. That trigger is true in the plain game, so also ask `hse_feature_division_mark = yes`.",
+    "The mark `held`, or any mark with the global flag `hse_mark_holds_<mark>`, holds the division: orders to move, redeploy or sail give it no path. A retreat is not stopped.",
+    "The three words write no line into a tooltip."
+   ],
+   "when": [
+    "At once. The save keeps the mark.",
+    "Once a game day the extender removes the marks of divisions that are gone."
+   ],
+   "since": "0.4.0",
+   "more": [
+    [
+     "Example mod",
+     "../../examples/division_mark"
+    ]
+   ],
+   "code": "src/division_mark.rs: asked, change, held, refused, forget"
+  },
+  {
+   "id": "companions",
+   "page": "battles",
+   "name": "Figures beside a marked division",
+   "trigger": "hse_feature_companions",
+   "line": "A horse, a banner or a beast stands, walks and fights beside one chosen division.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "hse/companions.txt",
+      "# mark  entity  side  behind  scale  standing walking fighting\nescort cavalry_2_entity 3 2 0.5 idle move attack"
+     ],
+     [
+      "common/scripted_effects/my_escort.txt",
+      "my_escort = {\n\tcapital_scope = {\n\t\tevery_state_division = {\n\t\t\trandom_select_amount = 1\n\t\t\tlog = \"hse: mark escort\"\n\t\t}\n\t}\n}"
+     ]
+    ]
+   },
+   "sure": "experimental",
+   "takes": [
+    "`hse/companions.txt`, one line for each figure: mark, entity, distance to the side and behind in map units, size, and the names of the entity states for standing, walking and fighting.",
+    "A negative side puts the figure on the other flank. Repeat a mark on more lines for a group.",
+    "The division carries the mark, see [Mark one division and hold it](#division-mark).",
+    "The 64 figures nearest to the camera are shown, across all mods.",
+    "A file with a wrong line is left out and named in `hse.log`. The files of other mods still work."
+   ],
+   "when": [
+    "As soon as the division has the mark and its own model is drawn. Zoomed out the figures go with the units.",
+    "The save keeps the marks, and the figures come back after a load.",
+    "Single player only. Needs 3D units switched on."
+   ],
+   "build": "scene",
+   "since": "0.4.0",
+   "more": [
+    [
+     "Example mod",
+     "../../examples/companions/README.md"
+    ]
+   ],
+   "code": "src/companions.rs: parse, select, drawn, activity, frame"
+  },
+  {
+   "id": "messages",
+   "page": "interface",
+   "name": "Hide messages",
+   "trigger": "hse_feature_messages",
+   "line": "Your mod hides the message popups of the game.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = hse_messages_hidden"
+   },
+   "sure": "tested",
+   "takes": [
+    "Global flag `hse_messages_hidden` for all, `hse_diplomatic_messages_hidden` for diplomacy only. A name with `_something` after it works too, so two mods can each set their own. The value means nothing.",
+    "The windows of events, `news_event` too, are not messages. They still come."
+   ],
+   "when": [
+    "At once: the flag is read when a message arrives. A flag set before an effect and cleared right after it hides only the messages of that effect.",
+    "In the first game hour after the game was started, messages are not hidden yet.",
+    "The game saves the flag. Messages are hidden until you clear it."
+   ],
+   "code": "src/messages.rs: wish, hidden, detour, after_hour"
+  },
+  {
+   "id": "lines",
+   "page": "interface",
+   "name": "Let a production line stop",
+   "trigger": "hse_feature_lines",
+   "line": "The player can take the last factory away from a production line.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = hse_lines_can_stop"
+   },
+   "sure": "tested",
+   "takes": [
+    "Global flag `hse_lines_can_stop`. The line stays in the list and produces nothing. Only the lowest value of the button changes."
+   ],
+   "when": [
+    "After the next game hour, also after loading. Clear the flag to get the normal game.",
+    "The game saves the flag."
+   ],
+   "code": "src/lines.rs: after_hour, set"
+  },
+  {
+   "id": "insertions",
+   "page": "interface",
+   "name": "Add lines to a file of the game",
+   "trigger": "hse_feature_insertions",
+   "line": "Your mod changes a window or another file without replacing it, so several mods can change the same one.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "hse/insertions/my_mod.txt",
+      "file interface/alerts.gui\nin name = \"global_alerticon_window\"\nfind\n\tspriteType = \"GFX_global_alert_icons\"\nreplace\n\tspriteType = \"GFX_global_alert_icons_no_backgrounds\"\nend"
+     ]
+    ]
+   },
+   "sure": "seen",
+   "takes": [
+    "A file in `hse/insertions/`. A syntax error skips the whole file, the log names the line.",
+    "A piece that does not find its place is left out and the log names it. The other pieces go in."
+   ],
+   "back": [
+    "Without the extender the window stays as it is."
+   ],
+   "when": [
+    "While the game reads the file."
+   ],
+   "where": "picture",
+   "more": [
+    [
+     "All commands",
+     "../INSERTIONS.md"
+    ]
+   ],
+   "picture": [
+    "x-window.webp",
+    "An insertion file that moves and shrinks a part of the alert window"
+   ],
+   "together": [
+    "The pieces of all mods go in, in the order of the mods. If two mods ask for different values of the same thing, the first one stays."
+   ],
+   "code": "src/insertions.rs: apply, module comment"
+  },
+  {
+   "id": "guide-pointer",
+   "page": "interface",
+   "name": "Point at a button in a lesson",
+   "trigger": "hse_feature_guide_pointer",
+   "line": "The mouse pointer travels to a button of your lesson and shows the player where to click.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "hse/guide_elements.txt",
+      "# alias window button\nmenu topbar menu_button"
+     ],
+     [
+      "common/scripted_effects/my_mod.txt",
+      "my_mod_open = {\n    if = {\n        limit = { is_ai = no hse_feature_guide_pointer = yes }\n        clr_country_flag = hse_guide_to_menu\n        set_country_flag = hse_guide_open\n    }\n}\n# Call later, after a still frame with the mouse released.\nmy_mod_point = {\n    if = {\n        limit = { has_country_flag = hse_guide_open }\n        set_country_flag = hse_guide_to_menu\n    }\n}\nmy_mod_leave = {\n    clr_country_flag = hse_guide_to_menu\n    clr_country_flag = hse_guide_open\n}"
+     ]
+    ]
+   },
+   "sure": "experimental",
+   "takes": [
+    "Named buttons are experimental, pending a game check. Put the alias, window name and standard button name in `hse/guide_elements.txt`. The guide follows the drawn button as its window or list moves.",
+    "Set `hse_guide_open` with no destination. Allow at least 100 ms and a still frame with the mouse released. Set one `hse_guide_to_<alias>` flag. Clear both flags on close.",
+    "Mouse input or Escape stops the glide. The guide never clicks. Clear the destination between cues. Keep a manual way forward.",
+    "With Lua you can also call `hoi4.element(\"topbar\", \"menu_button\"):point(0.9)` once in a handler. True means queued.",
+    "Measured rows in `hse/guide_targets.txt` still work for exact client sizes. A named row wins even when the button is hidden."
+   ],
+   "when": [
+    "The guide waits up to three real seconds for the window to open. Flag requests take 0.9 seconds to travel. A hidden, covered or offscreen button gets no movement."
+   ],
+   "since": "0.4.0",
+   "where": "single",
+   "more": [
+    [
+     "Guide",
+     "../../examples/guide/README.md"
+    ]
+   ],
+   "build": "scene",
+   "code": "src/guide_pointer.rs Guide::live, src/guide_hit.rs probe"
+  },
+  {
+   "id": "campaign-memory",
+   "page": "interface",
+   "name": "Remember a choice in a later campaign",
+   "trigger": "hse_feature_campaign_memory",
+   "line": "A new campaign can ask what the player chose in an old one.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "hse/memory.txt",
+      "memory 1\nslot my_mod_choice 2"
+     ],
+     [
+      "common/decisions/my_mod.txt",
+      "my_mod_category = {\n\tmy_mod_recall = {\n\t\tcost = 0\n\t\tcomplete_effect = {\n\t\t\tif = {\n\t\t\t\tlimit = { hse_feature_campaign_memory = yes }\n\t\t\t\tset_country_flag = hse_recall_my_mod_choice\n\t\t\t}\n\t\t\telse = {\n\t\t\t\tadd_political_power = 10\n\t\t\t}\n\t\t}\n\t}\n}"
+     ],
+     [
+      "common/decisions/categories/my_mod.txt",
+      "my_mod_category = {\n}"
+     ],
+     [
+      "common/on_actions/my_mod.txt",
+      "on_actions = {\n\thse_on_recall_my_mod_choice_2 = {\n\t\teffect = {\n\t\t\tadd_political_power = 50\n\t\t}\n\t}\n\thse_on_recall_my_mod_choice_empty = {\n\t\teffect = {\n\t\t\tadd_political_power = 10\n\t\t}\n\t}\n}"
+     ]
+    ]
+   },
+   "sure": "experimental",
+   "takes": [
+    "A file `hse/memory.txt`: the first line `memory 1`, then `slot <name> <highest choice>` for each slot. Up to 16 slots. A name starts with a letter a to z and has up to 40 of a-z, 0-9 and `_`.",
+    "Country flags: `set_country_flag = { flag = hse_remember_<slot> value = 2 }` stores a choice from 1 to the highest, `hse_recall_<slot>` asks, `hse_forget_<slot>` erases. The extender clears the flag."
+   ],
+   "back": [
+    "`hse_on_recall_<slot>_<number>` or `hse_on_recall_<slot>_empty`, `hse_on_remember_<slot>`, `hse_on_forget_<slot>`. ROOT: the country that asked.",
+    "`hse_on_memory_<slot>_unavailable` when it did not work: a wrong number, two requests for one slot in the same hour, or the file could not be written."
+   ],
+   "when": [
+    "At the next game hour.",
+    "The choice is kept in a file in the Windows profile of the player, not in the save. It belongs to your mod folder: another folder does not see it."
+   ],
+   "build": "campaign-memory",
+   "more": [
+    [
+     "Details",
+     "../../examples/memory/README.md"
+    ]
+   ],
+   "code": "src/campaign_memory.rs: declare, command, dispatch, after_hour"
+  },
+  {
+   "id": "scene",
+   "page": "films",
+   "name": "A short scene with the camera",
+   "trigger": "hse_feature_scene",
+   "line": "The camera visits places and the player can press Skip.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "hse/scenes.txt",
+      "scenes 1\nscene my_mod\nat 3007 1568 1.2 4000 64\nat 2842 1495 1.6 5000 16\nreturn 3000\nend"
+     ],
+     [
+      "common/decisions/my_mod.txt",
+      "my_mod_category = {\n\tmy_mod_play = {\n\t\tcost = 0\n\t\tcomplete_effect = {\n\t\t\tif = {\n\t\t\t\tlimit = { is_ai = no hse_feature_scene = yes }\n\t\t\t\tset_country_flag = hse_scene_play_my_mod\n\t\t\t}\n\t\t\telse = {\n\t\t\t\tadd_political_power = 10\n\t\t\t}\n\t\t}\n\t}\n}"
+     ],
+     [
+      "common/decisions/categories/my_mod.txt",
+      "my_mod_category = {\n}"
+     ]
+    ]
+   },
+   "sure": "seen",
+   "takes": [
+    "The file `hse/scenes.txt` of your mod. The first line is `scenes 1`. Each scene is `scene <name>`, some `at` lines, one `return` line and `end`. A name has up to 32 small letters, digits and `_`, and starts with a letter.",
+    "`at <x> <z> <zoom> <milliseconds>` flies to a place in map pixels. Zoom is 0.5 to 3: 1 keeps the height of the player's camera, 2 is twice as close. A fifth number, a state id, reports the arrival in that state.",
+    "`return <milliseconds>` flies back. Each time is 100 to 600000, and the whole scene is at most 600 seconds.",
+    "Country flag `hse_scene_play_<name>` on the player's country. A flag on an AI country is not read.",
+    "A wrong line in any `hse/scenes.txt` switches scenes off for all mods: the trigger answers no and hse.log says why. An unknown name starts nothing. A second request while a scene runs skips both."
+   ],
+   "back": [
+    "`hse_on_scene_finished_<name>` at the end, or `hse_on_scene_skipped_<name>` after Skip, Escape or a fault. ROOT: the player's country.",
+    "`hse_on_scene_step_<name>` on arrival at an `at` line with a state id. ROOT: the player's country. FROM: the state."
+   ],
+   "when": [
+    "The flag is read within a tenth of a second, also while paused. The flag is then removed.",
+    "The scene starts when the player has not moved the mouse or pressed a key for half a second. If it cannot start within two seconds, it is skipped.",
+    "The game is paused while it plays, and goes on afterwards if the scene paused it. The camera returns to where it was.",
+    "A save does not keep a running scene. Loading ends it and no on_action runs."
+   ],
+   "build": "scene",
+   "more": [
+    [
+     "A short journey",
+     "../../examples/scenes/README.md"
+    ]
+   ],
+   "code": "src/scene_path.rs parse; src/scene.rs requests, Movie::advance, Request::notify"
+  },
+  {
+   "id": "scene-cues",
+   "page": "films",
+   "name": "Cues and moving objects in a scene",
+   "trigger": "hse_feature_scene_cues",
+   "line": "A scene can run your script at a chosen moment and follow a model across the map.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "hse/scenes.txt",
+      "scenes 1\nscene my_mod\ncue 2000 hello\nat 3007 1568 1.2 4000\nat 2842 1495 1.6 5000\nreturn 3000\nend"
+     ],
+     [
+      "common/decisions/my_mod.txt",
+      "my_mod_category = {\n\tmy_mod_play = {\n\t\tcost = 0\n\t\tcomplete_effect = {\n\t\t\tif = {\n\t\t\t\tlimit = { is_ai = no hse_feature_scene_cues = yes }\n\t\t\t\tset_country_flag = hse_scene_play_my_mod\n\t\t\t}\n\t\t\telse = {\n\t\t\t\tadd_political_power = 10\n\t\t\t}\n\t\t}\n\t}\n}"
+     ],
+     [
+      "common/decisions/categories/my_mod.txt",
+      "my_mod_category = {\n}"
+     ],
+     [
+      "common/on_actions/my_mod.txt",
+      "on_actions = {\n\thse_on_scene_cue_my_mod_hello = {\n\t\teffect = {\n\t\t\tadd_political_power = 5\n\t\t}\n\t}\n}"
+     ]
+    ]
+   },
+   "sure": "experimental",
+   "takes": [
+    "`cue <milliseconds> <key>` stands before the first `at` line. The time counts from the start of the scene and must be before its end. A key has up to 32 small letters, digits and `_`.",
+    "Everything else is as in [a short scene](#scene).",
+    "To follow a moving model you need the lines `follow` and `carry`. They need map data that `scripts/scenes.py` writes into the file. The guide of the example shows it."
+   ],
+   "back": [
+    "`hse_on_scene_cue_<scene>_<key>` at the chosen time. ROOT: the player's country.",
+    "`hse_on_scene_finished_<name>` at the end, or `hse_on_scene_skipped_<name>` after Skip, Escape or a fault. ROOT: the player's country."
+   ],
+   "when": [
+    "The flag is read within a tenth of a second, also while paused. The flag is then removed.",
+    "The scene starts when the player has not moved the mouse or pressed a key for half a second. If it cannot start within two seconds, it is skipped.",
+    "The game is paused while it plays, and goes on afterwards if the scene paused it. The camera returns to where it was.",
+    "A save does not keep a running scene. Loading ends it and no on_action runs."
+   ],
+   "build": "scene",
+   "more": [
+    [
+     "A moving model",
+     "../../examples/object/README.md"
+    ]
+   ],
+   "code": "src/scene_path.rs parse, cue_callback; src/scene.rs Movie::advance"
+  },
+  {
+   "id": "camera",
+   "page": "films",
+   "name": "Move the camera along a path",
+   "trigger": "hse_feature_camera",
+   "line": "The camera flies and cuts between places.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "hse/camera.txt",
+      "camera 1\npath my_mod pause\nat 3013 1284\nhold 2500\npan 3000 3042 1285\nend"
+     ],
+     [
+      "common/decisions/my_mod.txt",
+      "my_mod_category = {\n\tmy_mod_fly = {\n\t\tcost = 0\n\t\tcomplete_effect = {\n\t\t\tif = {\n\t\t\t\tlimit = { is_ai = no hse_feature_camera = yes }\n\t\t\t\tset_country_flag = hse_camera_play_my_mod\n\t\t\t}\n\t\t\telse = {\n\t\t\t\tadd_political_power = 10\n\t\t\t}\n\t\t}\n\t}\n}"
+     ],
+     [
+      "common/decisions/categories/my_mod.txt",
+      "my_mod_category = {\n}"
+     ]
+    ]
+   },
+   "sure": "seen",
+   "takes": [
+    "The file `hse/camera.txt` of your mod. The first line is `camera 1`. Each path is `path <name>`, then `at <x> <z>` for the start, then steps, then `end`. A name has up to 48 small letters, digits and `_`, and starts with a letter.",
+    "Steps: `hold <ms>` waits, `pan <ms> <x> <z>` flies, `cut <x> <z>` jumps (only after a `hold` or `pan`). Times are 50 to 600000 milliseconds, a path at most 600 seconds.",
+    "`pause` after the name, as in `path my_mod pause`, pauses the game for the path.",
+    "Country flag `hse_camera_play_<path>` on the player's country. Global flag `hse_camera_stop` stops the path.",
+    "A path with a wrong line is left out and hse.log says why. An unknown name starts nothing. Two requests in the same game hour cancel each other."
+   ],
+   "back": [
+    "`hse_on_camera_finished` and `hse_on_camera_finished_<path>`. ROOT: the country. They do not run when the path was stopped."
+   ],
+   "when": [
+    "The flag is read after the next game hour, so the clock must run. The flag is then removed.",
+    "The path starts when the player has not moved the mouse or pressed a key for half a second. Any input of the player stops it.",
+    "The camera stays where the path ends."
+   ],
+   "build": "camera",
+   "more": [
+    [
+     "Example mod",
+     "../../examples/camera/README.md"
+    ]
+   ],
+   "code": "src/camera_path.rs Track::read; src/camera.rs after_hour, Shot::advance, Shot::finish"
+  },
+  {
+   "id": "camera-shake",
+   "page": "films",
+   "name": "Shake the view",
+   "trigger": "hse_feature_camera_shake",
+   "line": "The view shakes, around a place or everywhere.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = { flag = hse_shake_ms value = 1400 }\nset_global_flag = { flag = hse_camera_shake value = 35 }"
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_camera_shake`: strength, a whole number from 1 to 100.",
+    "Global flag `hse_shake_ms`: how long, 100 to 30000 milliseconds of real time. Both flags are needed.",
+    "For one place add all three of `hse_shake_x`, `hse_shake_z` (map pixels) and `hse_shake_radius`. The shake gets weaker away from the place.",
+    "Global flag `hse_camera_shake_stop` ends it. With a wrong number nothing shakes and hse.log says so."
+   ],
+   "when": [
+    "At once, also while paused. The flags are then removed.",
+    "Loading a save ends it."
+   ],
+   "build": "camera",
+   "since": "0.4.0",
+   "where": "single",
+   "more": [
+    [
+     "Details",
+     "../../examples/event_controls/README.md"
+    ]
+   ],
+   "code": "src/camera_effects.rs Shake::read, Effects::scan, loaded"
+  },
+  {
+   "id": "positioned-sound",
+   "page": "sound",
+   "name": "Play a sound at a place",
+   "trigger": "hse_feature_positioned_sound",
+   "line": "A sound comes from a place on the map.",
+   "example": {
+    "kind": "decision",
+    "do": "set_global_flag = { flag = hse_sound_x value = 2817 }\nset_global_flag = { flag = hse_sound_z value = 1602 }\nset_global_flag = hse_sound_at_bells_big_ben_normal"
+   },
+   "sure": "experimental",
+   "takes": [
+    "Global flag `hse_sound_at_<sound effect>`: the name of a sound effect, letters, digits and `_`. Only one at a time.",
+    "Global flags `hse_sound_x` and `hse_sound_z`: the place in map pixels. Both are needed.",
+    "Global flag `hse_sound_y`: the height, 0 to 255. Default 10.",
+    "Use a short sound effect with `is3d = yes` and a falloff curve.",
+    "A wrong name or place plays nothing, and the log says so."
+   ],
+   "when": [
+    "At once, also while the game is paused. The extender clears the flags.",
+    "Loading a save drops a request that has not played."
+   ],
+   "build": "camera",
+   "more": [
+    [
+     "Details",
+     "../../examples/event_controls/README.md"
+    ]
+   ],
+   "code": "src/positioned_sound.rs: Request::parse, dispatch; src/camera_effects.rs: loaded"
+  },
+  {
+   "id": "lua",
+   "page": "lua",
+   "name": "Write effects and triggers in Lua",
+   "trigger": "hse_feature_lua",
+   "line": "Script calls a Lua function of your mod by its name.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "common/lua/my_mod.lua",
+      "my_mod = {}\nfunction my_mod.reward()\n\thoi4.effect.add_political_power(25)\nend"
+     ],
+     [
+      "common/decisions/my_mod.txt",
+      "my_mod_category = {\n\tmy_mod_reward = {\n\t\tcost = 0\n\t\tcomplete_effect = {\n\t\t\tif = {\n\t\t\t\tlimit = { hse_feature_lua = yes }\n\t\t\t\tlua = \"my_mod.reward\"\n\t\t\t}\n\t\t\telse = {\n\t\t\t\tadd_political_power = 25\n\t\t\t}\n\t\t}\n\t}\n}"
+     ],
+     [
+      "common/decisions/categories/my_mod.txt",
+      "my_mod_category = {\n}"
+     ]
+    ]
+   },
+   "sure": "seen",
+   "takes": [
+    "Functions in `common/lua/<name>.lua` of your mod.",
+    "`lua = \"name\"` in an effect or a trigger. In a trigger the function returns true or false.",
+    "A function with an error stops there: what it changed stays, a trigger answers no, and `hse.log` names file and line.",
+    "Lua keeps nothing between calls. Only variables and flags are saved.",
+    "Without the extender the game does not know the word `lua` and writes a line to its `error.log`. `log = \"lua: name\"` in an effect does the same and stays clean."
+   ],
+   "when": [
+    "At once, where the script stands."
+   ],
+   "build": "lua",
+   "since": "0.4.0",
+   "more": [
+    [
+     "Lua guide",
+     "../LUA.md"
+    ],
+    [
+     "Example mod",
+     "../../examples/lua/README.md"
+    ]
+   ],
+   "code": "src/lua_game.rs: with_vm, files, reload; src/lua.rs: Vm"
+  },
+  {
+   "id": "lua_map",
+   "page": "lua",
+   "name": "Ask the map: neighbours, distance, a road, regions",
+   "trigger": "hse_feature_lua_map",
+   "line": "Lua finds a road across states or cuts a country's land into its connected parts.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "common/lua/my_road.lua",
+      "function my_road()\n\tlocal road = hoi4.path(64, 66, function(state)\n\t\tif state == 65 then return nil end\n\t\treturn 1\n\tend)\n\tif road then hoi4.set(\"my_next_state\", road[2]) end\nend"
+     ]
+    ]
+   },
+   "sure": "seen",
+   "takes": [
+    "`hoi4.neighbours(state)` gives the state IDs beside it, `hoi4.distance(a, b)` the distance as the game measures it.",
+    "`hoi4.path(from, to, cost)` gives the cheapest road with both ends, or `nil`. Your function `cost(state)` returns a number, or `nil` for no way through. Without it each step costs 1.",
+    "`hoi4.regions(list)` cuts a list of states into connected parts, the biggest first."
+   ],
+   "when": [
+    "At once, where the script stands."
+   ],
+   "build": "lua",
+   "since": "0.4.0",
+   "more": [
+    [
+     "Ask the map",
+     "../LUA.md#ask-the-map"
+    ],
+    [
+     "Example mod",
+     "../../examples/lua/README.md"
+    ]
+   ],
+   "code": "src/lua_map.rs: bind, path, regions, snapshot"
+  },
+  {
+   "id": "lua_windows",
+   "page": "lua",
+   "name": "Control windows: clicks, hover, wheel, keys, labels, pictures",
+   "trigger": "hse_feature_lua_windows",
+   "line": "Lua reacts to a named control of a game or mod window and changes how it looks.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "common/lua/my_window.lua",
+      "local button = hoi4.element(\"countrypoliticsview\", \"my_button\")\nbutton:on(\"click\", function(ui)\n\thoi4.effect.add_political_power(-10)\n\tui.element:set_visible(false)\nend)"
+     ]
+    ]
+   },
+   "sure": "experimental",
+   "takes": [
+    "`hoi4.element(window, name)` with the names from the `.gui` file. `:on(event, function)` listens to `click`, `right_click`, `hover`, `leave` or `wheel`. Write it at the top of a `common/lua` file.",
+    "`hoi4.on_open(window, function)` and `hoi4.hotkey(\"ctrl+shift+m\", function, {window = window})`.",
+    "`set_text` on instant text boxes, `set_picture` and `set_frame` on standard buttons and icons, `set_visible`, `set_enabled`, `move`, `set_size`.",
+    "List rows and map icons are left out."
+   ],
+   "when": [
+    "When the player acts. Changes of looks last until the window closes."
+   ],
+   "build": "lua",
+   "since": "0.4.0",
+   "more": [
+    [
+     "Windows",
+     "../LUA.md#windows"
+    ],
+    [
+     "Example mod",
+     "../../examples/lua_windows/hse_lua_windows"
+    ]
+   ],
+   "code": "src/lua_windows.rs: bind, dispatch; src/lua_windows_game.rs: widget, before, after"
+  },
+  {
+   "id": "faults",
+   "page": "errors",
+   "name": "See the faults of your mod in the game",
+   "trigger": "hse_present",
+   "line": "The game shows a list of your script errors and reads changed files again.",
+   "example": {
+    "kind": "files",
+    "files": [
+     [
+      "Launch options of hoi4.exe",
+      "-debug"
+     ]
+    ]
+   },
+   "sure": "experimental",
+   "takes": [
+    "Start the game with `-debug`. A small line at the lower left of the campaign counts the faults. With nothing to report there is no line.",
+    "Ctrl+Shift+E or a click on the line opens and closes the list. PageUp and PageDown turn its pages. Ctrl+Shift+L copies the page as text."
+   ],
+   "build": "scene",
+   "where": "debug",
+   "since": "0.4.0",
+   "more": [
+    [
+     "Errors",
+     "../ERRORS.md"
+    ]
+   ],
+   "when": [
+    "It looks for changes once a second, also while paused."
+   ],
+   "code": "src/faults.rs: debug, tick; src/fault_list.rs: shortcut, summary"
   }
  ]
 }

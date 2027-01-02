@@ -41,6 +41,7 @@ This interface is for custom builds. Native code runs with the player's permissi
 
 - Put `optional` before `find` if another mod may have made the same change. The same operation and text on the same original lines count as a match. A different replacement still counts as missing.
 - Put `together` after `file` to apply the marked pieces of that file as a group. If one fails, the extender skips the group. This keeps a shader from referring to a missing function.
+- A shader piece that calls one of the extender’s own functions, such as `hseLampScene(`, needs a version that has it. If the function is missing, all pieces of your mod for that file stay out and the log names the function.
 
 ## Telling the player what is missing
 

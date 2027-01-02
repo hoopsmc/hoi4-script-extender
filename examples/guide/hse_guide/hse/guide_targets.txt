@@ -1,0 +1,3 @@
+# name client_width client_height left top width height
+# Offline sample only. Verify this exact layout in the game before enabling it.
+# relations_tab_button 1600 900 40 250 256 32

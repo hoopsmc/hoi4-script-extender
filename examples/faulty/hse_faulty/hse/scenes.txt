@@ -1,0 +1,7 @@
+scenes 1
+
+scene faulty_scene
+line 0 4869
+at 1 1 9 2000
+return 500
+end

@@ -41,9 +41,9 @@ type Transform = unsafe extern "system" fn(usize, *const Mat);
 type TerrainHeight = unsafe extern "system" fn(usize, f32, f32) -> f32;
 #[repr(C, align(16))]
 #[derive(Clone, Copy, PartialEq, Debug)]
-struct Mat([[f32; 4]; 4]);
+pub(super) struct Mat(pub(super) [[f32; 4]; 4]);
 
-struct Native {
+pub(super) struct Native {
     map: usize,
     rotate: Rotate,
     apply: Transform,
@@ -85,7 +85,17 @@ pub(super) fn compatible(host: &Host) -> bool {
         && read::<usize>(base + ENTITY_TABLE + 16) == Some(base + SHAPE[2].rva)
 }
 
-fn checked(host: &Host, view: View) -> Result<Native, &'static str> {
+impl Native {
+    pub(super) fn ground(&self, x: f32, z: f32) -> f32 {
+        unsafe { (self.height)(self.map, x, z) }
+    }
+
+    pub(super) unsafe fn transform(&self, instance: usize, matrix: &Mat) {
+        unsafe { (self.apply)(instance, matrix) }
+    }
+}
+
+pub(super) fn checked(host: &Host, view: View) -> Result<Native, &'static str> {
     let base = host.base;
     if !compatible(host) || read::<usize>(base + TERRAIN) != Some(view.map) {
         return Err("entity renderer or terrain changed");

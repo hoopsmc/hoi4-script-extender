@@ -11,8 +11,12 @@ pub mod border;
 pub mod build_table;
 #[cfg(feature = "camera")]
 pub mod camera;
+#[cfg(feature = "scene")]
+pub mod river_colour;
 #[cfg(feature = "campaign-memory")]
 pub mod campaign_memory;
+#[cfg(feature = "general")]
+pub mod camera_land;
 #[cfg(feature = "general")]
 pub mod captures;
 #[cfg(feature = "general")]
@@ -23,9 +27,14 @@ pub mod decisions;
 pub mod divisions;
 #[cfg(feature = "general")]
 pub mod drop;
+#[cfg(feature = "general")]
+pub mod division_mark;
+#[cfg(feature = "general")]
+pub mod words;
 pub mod elements;
 #[cfg(feature = "general")]
 pub mod events;
+pub mod faults;
 #[cfg(feature = "general")]
 pub mod flags;
 #[cfg(feature = "general")]
@@ -33,10 +42,14 @@ pub mod focus;
 #[cfg(feature = "general")]
 pub mod focus_start;
 #[cfg(feature = "general")]
+pub mod frame;
+#[cfg(feature = "general")]
 pub mod ground;
 mod hash;
 #[cfg(feature = "general")]
 pub mod hour;
+#[cfg(any(feature = "lua", feature = "scene"))]
+mod gui_lookup;
 pub mod image;
 pub mod insertions;
 #[cfg(feature = "general")]
@@ -44,9 +57,19 @@ pub mod land;
 #[cfg(feature = "general")]
 pub mod lines;
 pub mod log;
+#[cfg(feature = "lua")]
+pub mod lua;
+#[cfg(feature = "lua")]
+pub mod lua_game;
 #[cfg(feature = "general")]
 pub mod map;
 pub mod memory;
+#[cfg(feature = "general")]
+pub mod map_clicks;
+#[cfg(feature = "general")]
+pub mod map_values;
+#[cfg(feature = "general")]
+pub mod map_view;
 #[cfg(feature = "general")]
 pub mod messages;
 pub mod modules;
@@ -57,6 +80,9 @@ pub mod native;
 pub mod naval;
 #[cfg(feature = "general")]
 pub mod province_terrain;
+#[cfg(feature = "general")]
+pub mod script_vars;
+pub mod reloads;
 pub mod stubs;
 #[cfg(feature = "general")]
 pub mod technology;
@@ -72,6 +98,8 @@ pub mod update;
 pub mod war_goals;
 #[cfg(feature = "general")]
 pub mod water;
+#[cfg(feature = "general")]
+pub mod weather;
 #[cfg(feature = "general")]
 pub mod world;
 
@@ -140,7 +168,9 @@ unsafe fn start(program: &Path) {
     }
     let base = unsafe { GetModuleHandleW(std::ptr::null()) } as usize;
     match unsafe { switch_on(base, build) } {
-        Ok(()) => log::line(&format!("ON: game version {}", build.name)),
+        Ok(()) => {
+            log::line(&format!("ON: game version {}", build.name));
+        }
         Err(reason) => {
             log::line(&format!("OFF: {reason}. The game runs without the extender."));
         }
@@ -210,6 +240,10 @@ pub unsafe fn switch_on(base: usize, build: &build_table::Build) -> Result<(), S
         yes.push("hse_feature_terrain_filter");
     }
     #[cfg(feature = "camera")]
+    if yes.contains(&camera::TRIGGER) && camera::effects::select(base) {
+        yes.push(camera::effects::SHAKE);
+    }
+    #[cfg(feature = "camera")]
     if yes.contains(&camera::TRIGGER) && camera::effects::sound::select(base) {
         yes.push(camera::effects::sound::TRIGGER);
     }
@@ -220,7 +254,11 @@ pub unsafe fn switch_on(base: usize, build: &build_table::Build) -> Result<(), S
     }
     #[cfg(feature = "scene")]
     if yes.contains(&camera::TRIGGER) {
-        yes.extend([camera::scene::TRIGGER, camera::scene::CUES]);
+        yes.extend([
+            camera::scene::TRIGGER,
+            camera::scene::CUES,
+            camera::guide_pointer::TRIGGER,
+        ]);
     }
     // Older builds can draw red and blue but cannot answer the new stubs.
     if yes.contains(&"hse_feature_ground") {
@@ -231,10 +269,17 @@ pub unsafe fn switch_on(base: usize, build: &build_table::Build) -> Result<(), S
             "hse_feature_ground_weather",
         ]);
         #[cfg(feature = "scene")]
-        yes.push("hse_feature_cursor_light");
+        yes.extend(["hse_feature_cursor_light", river_colour::TRIGGER]);
     }
     if stubs::pictures_only() {
         yes.clear();
+    }
+    #[cfg(feature = "general")]
+    if faults::debug()
+        && !stubs::pictures_only()
+        && let Err(why) = unsafe { reloads::install(base, build) }
+    {
+        log::line(&format!("reload notices stay off: {why}"));
     }
     // After the modules, so that what they noted in an hour is sent in the same hour.
     #[cfg(feature = "general")]
@@ -248,6 +293,7 @@ pub unsafe fn switch_on(base: usize, build: &build_table::Build) -> Result<(), S
         }
         #[cfg(feature = "general")]
         unsafe {
+            reloads::uninstall(base);
             hour::uninstall()
         };
         return Err("the game's file access could not be hooked".into());

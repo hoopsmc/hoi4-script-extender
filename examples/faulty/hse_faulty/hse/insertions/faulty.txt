@@ -1,0 +1,7 @@
+# "replase" is no word of an insertion.
+file interface/alerts.gui
+find
+	spriteType = "GFX_global_alert_icons"
+replase
+	spriteType = "GFX_global_alert_icons"
+end

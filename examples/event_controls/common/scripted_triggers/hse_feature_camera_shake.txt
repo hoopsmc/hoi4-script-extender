@@ -1,0 +1,1 @@
+hse_feature_camera_shake = { hidden_trigger = { always = no } }

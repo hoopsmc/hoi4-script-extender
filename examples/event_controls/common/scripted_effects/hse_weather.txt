@@ -1,0 +1,6 @@
+hse_restore_weather = {
+    clr_state_flag = hse_weather_temperature
+    clr_state_flag = hse_weather_snow
+    clr_state_flag = hse_weather_rain
+    clr_state_flag = hse_weather_sky
+}

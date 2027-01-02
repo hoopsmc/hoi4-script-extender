@@ -178,14 +178,23 @@ Each example pairs the result in the game with the script behind it.
       A mod adds its lines to a window of the game without replacing the file, so several mods can change the same one.<br><br><i>Seen in the game. <a href="docs/ABILITIES.md#insertions">Insertions</a>.</i>
     </td>
   </tr>
+  <tr>
+    <td>
+      <b>Write logic in Lua</b><br>
+      One line in a decision, focus or event calls a Lua function of your mod. It reads and sets variables, runs the game's own effects and triggers, asks the map for neighbours, distances and roads, and controls windows.
+      <br clear="all"><pre>complete_effect = { lua = "council.reward" }
+available = { lua = "hoi4.get('num_of_factories') > 5" }</pre>
+      <i><a href="docs/LUA.md">Lua in your script files</a>. What was seen in the game stands in the <a href="docs/abilities/lua.md">ability list</a>.</i>
+    </td>
+  </tr>
 </table>
 
 > [!IMPORTANT]
-> **Open beta 1.20.3.** Version 0.3.0 runs on Windows x64 with the Hearts of Iron IV **1.20.3.0.bb4c (9926)** Steam open beta. Other builds leave the extensions off. Back up your saves first. The Linux and macOS download is a [small preparation tool](docs/PLATFORMS.md) with no in-game abilities.
+> **Open beta 1.20.3.** Version 0.4.0 runs on Windows x64 with the Hearts of Iron IV **1.20.3.0.bb4c (9926)** Steam open beta. Other builds leave the extensions off. Back up your saves first. The Linux and macOS download is a [small preparation tool](docs/PLATFORMS.md) with no in-game abilities.
 
 In a shared game every player needs the same version of the extender and the same mods. Multiplayer is unverified. Changes to files as the game reads them may affect the checksum.
 
-In 0.3.0 shared games disable rules and films. [Visual mode](docs/MULTIPLAYER.md) leaves trigger files unchanged and displays local map effects from existing flags. Joining a player without the extender and staying in sync remain unverified.
+Shared games disable rules, films and Lua. [Visual mode](docs/MULTIPLAYER.md) leaves trigger files unchanged and displays local map effects from existing flags. Joining a player without the extender and staying in sync remain unverified.
 
 ## A mod in ten lines
 
@@ -253,12 +262,14 @@ The game loads the local `winmm.dll` at startup. It forwards multimedia calls to
 On Windows with Rust, the Visual Studio build tools and Python 3, run these commands in PowerShell from a checkout.
 
 ```powershell
+$env:CARGO_PROFILE_RELEASE_PANIC = 'unwind'
 cargo build --release --locked `
-  --examples
-cargo build --release --locked --features scene
+  --examples --features scene,lua
+cargo build --release --locked `
+  --features scene,lua
 $previousProfile = $env:HSE_TEST_PROFILE
 $env:HSE_TEST_PROFILE = "$PWD\target\release"
-cargo test --release --locked --features scene --target-dir target/tests
+cargo test --release --locked --features scene,lua --target-dir target/tests
 $env:HSE_TEST_PROFILE = $previousProfile
 python scripts/abilities.py `
   --check

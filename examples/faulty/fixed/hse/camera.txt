@@ -1,0 +1,7 @@
+camera 1
+
+# Both places are there.
+path faulty_tour
+at 3013 1284
+hold 2500
+end

@@ -4,6 +4,8 @@
 use super::scene_input;
 #[path = "scene_titles.rs"]
 mod titles;
+#[path = "fault_list.rs"]
+mod fault_list;
 use crate::build_table::{Code, code};
 use crate::memory::{self, read};
 use crate::{hour, log};
@@ -129,6 +131,7 @@ pub(super) unsafe fn install(base: usize) -> Result<(), String> {
         return Err("cannot select the scene names".into());
     }
     BASE.store(base, SeqCst);
+    super::guide_pointer::check_renderer(base);
     log::line("hook: scene interface and map names");
     Ok(())
 }
@@ -156,6 +159,7 @@ struct Frame {
     ms: u32,
     duration: u32,
     caption: Option<Arc<str>>,
+    gui: bool,
     trace: bool,
 }
 static FRAME: Mutex<Option<Frame>> = Mutex::new(None);
@@ -170,6 +174,7 @@ pub(super) fn present(
     ms: u32,
     duration: u32,
     caption: Option<Arc<str>>,
+    gui: bool,
     trace: bool,
 ) -> Result<(), &'static str> {
     if !checked(BASE.load(SeqCst)) {
@@ -182,6 +187,7 @@ pub(super) fn present(
         ms,
         duration,
         caption,
+        gui,
         trace,
     });
     Ok(())
@@ -209,9 +215,16 @@ unsafe extern "system" fn labels(map: usize, mode: i32, ctx: usize, scratch: usi
 }
 
 unsafe extern "system" fn paint(arg: usize) {
+    let stock = unsafe { std::mem::transmute::<usize, Gui>(ORIGINAL_GUI.load(SeqCst)) };
+    fault_list::clear();
     if let Some(f) = frame()
         && read::<usize>(arg) == Some(f.screen)
     {
+        // A scene that keeps the interface draws it first and adds only
+        // its Skip button and lines on top.
+        if f.gui {
+            unsafe { stock(arg) };
+        }
         if let Some(canvas) = Canvas::get(f.screen)
             && draw(&f, &canvas).is_some()
         {
@@ -219,9 +232,13 @@ unsafe extern "system" fn paint(arg: usize) {
         }
         // On any render error hand input back and use the original draw.
         scene_input::abort(f.id);
+        if f.gui {
+            return;
+        }
     }
-    let stock = unsafe { std::mem::transmute::<usize, Gui>(ORIGINAL_GUI.load(SeqCst)) };
-    unsafe { stock(arg) }
+    unsafe { stock(arg) };
+    super::guide_pointer::painted(BASE.load(SeqCst), arg);
+    fault_list::show(arg);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -410,10 +427,12 @@ fn draw(f: &Frame, c: &Canvas) -> Option<()> {
     if !scene_input::showing(f.id, hwnd) {
         return None;
     }
-    c.fill(0, 0, w, a.top, BLACK);
-    c.fill(0, h - a.top, w, h, BLACK);
-    c.fill(0, a.top, a.side, h - a.top, BLACK);
-    c.fill(w - a.side, a.top, w, h - a.top, BLACK);
+    if !f.gui {
+        c.fill(0, 0, w, a.top, BLACK);
+        c.fill(0, h - a.top, w, h, BLACK);
+        c.fill(0, a.top, a.side, h - a.top, BLACK);
+        c.fill(w - a.side, a.top, w, h - a.top, BLACK);
+    }
     if r.top < h {
         let dark = if hover { LIT } else { DARK };
         let edge = a.edge;
@@ -434,7 +453,14 @@ fn draw(f: &Frame, c: &Canvas) -> Option<()> {
         let (x, y) = r.centre();
         skip.draw(x, y, dark, |lines, colour| c.strokes(lines, 1., colour));
         if let Some(text) = text {
-            text.draw(w / 2, y, BLACK, |lines, colour| {
+            // Without the bar behind it a line needs its own plate.
+            let ground = if f.gui {
+                c.fill(w - r.left + 8, r.top, r.left - 8, r.bottom, DARK);
+                DARK
+            } else {
+                BLACK
+            };
+            text.draw(w / 2, y, ground, |lines, colour| {
                 c.strokes(lines, 1., colour)
             });
         }

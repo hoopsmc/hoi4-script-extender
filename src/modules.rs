@@ -7,9 +7,9 @@ use crate::build_table::Build;
 use crate::{insertions, native};
 #[cfg(feature = "general")]
 use crate::{
-    battle_orders, battles, border, captures, construction, decisions, divisions, drop, focus,
-    focus_start, ground, land, lines, map, messages, naval, province_terrain, technology,
-    time, trade, tunnel, war_goals, water,
+    battle_orders, battles, border, captures, construction, decisions, division_mark, divisions, drop, focus,
+    camera_land, focus_start, ground, land, map_clicks, lines, map, messages, naval, province_terrain, technology,
+    time, trade, tunnel, war_goals, water, weather, map_values,
 };
 
 pub struct Module {
@@ -53,10 +53,24 @@ pub const MODULES: &[Module] = &[
     },
     #[cfg(feature = "general")]
     Module {
+        name: "state_weather",
+        trigger: weather::TRIGGER,
+        install: weather::install,
+        uninstall: weather::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
         name: "water",
         trigger: water::TRIGGER,
         install: water::install,
         uninstall: water::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "map_values",
+        trigger: map_values::TRIGGER,
+        install: map_values::install,
+        uninstall: map_values::uninstall,
     },
     #[cfg(feature = "general")]
     Module {
@@ -116,6 +130,13 @@ pub const MODULES: &[Module] = &[
     },
     #[cfg(feature = "general")]
     Module {
+        name: "division_mark",
+        trigger: division_mark::TRIGGER,
+        install: division_mark::install,
+        uninstall: division_mark::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
         name: "naval",
         trigger: "hse_feature_naval",
         install: naval::install,
@@ -156,12 +177,40 @@ pub const MODULES: &[Module] = &[
         install: crate::camera::install,
         uninstall: crate::camera::uninstall,
     },
+    #[cfg(feature = "scene")]
+    Module {
+        name: "companions",
+        trigger: crate::camera::companions::TRIGGER,
+        install: crate::camera::companions::install,
+        uninstall: crate::camera::companions::uninstall,
+    },
     #[cfg(feature = "campaign-memory")]
     Module {
         name: "campaign_memory",
         trigger: crate::campaign_memory::TRIGGER,
         install: crate::campaign_memory::install,
         uninstall: crate::campaign_memory::uninstall,
+    },
+    #[cfg(feature = "lua")]
+    Module {
+        name: "lua",
+        trigger: crate::lua_game::TRIGGER,
+        install: crate::lua_game::install,
+        uninstall: crate::lua_game::uninstall,
+    },
+    #[cfg(feature = "lua")]
+    Module {
+        name: "lua_windows",
+        trigger: crate::lua::windows::game::TRIGGER,
+        install: crate::lua::windows::game::install,
+        uninstall: crate::lua::windows::game::uninstall,
+    },
+    #[cfg(feature = "lua")]
+    Module {
+        name: "lua_map",
+        trigger: crate::lua::map::TRIGGER,
+        install: crate::lua::map::install,
+        uninstall: crate::lua::map::uninstall,
     },
     #[cfg(feature = "general")]
     Module {
@@ -205,6 +254,20 @@ pub const MODULES: &[Module] = &[
         install: trade::install,
         uninstall: trade::uninstall,
     },
+    #[cfg(feature = "general")]
+    Module {
+        name: "map_clicks",
+        trigger: map_clicks::TRIGGER,
+        install: map_clicks::install,
+        uninstall: map_clicks::uninstall,
+    },
+    #[cfg(feature = "general")]
+    Module {
+        name: "camera_land",
+        trigger: camera_land::TRIGGER,
+        install: camera_land::install,
+        uninstall: camera_land::uninstall,
+    },
     Module {
         name: "insertions",
         trigger: "hse_feature_insertions",
@@ -228,7 +291,7 @@ pub const MODULES: &[Module] = &[
 
 /// The modules that only change what one player sees. In a launch for a shared game the others
 /// are not installed.
-pub const PICTURES: &[&str] = &["ground", "water", "time", "insertions"];
+pub const PICTURES: &[&str] = &["ground", "water", "map_values", "time", "insertions"];
 
 /// Switches on what works. Returns each module with the reason when it stays off.
 ///

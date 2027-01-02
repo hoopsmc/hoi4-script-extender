@@ -32,10 +32,15 @@ fn all_modules_fit_together_and_go_without_a_trace() {
     unsafe { hour::install(base, build).unwrap() };
     unsafe { hour::watch_load(&build.load_game).unwrap() };
     let results = unsafe { modules::install(modules::MODULES, base, build) };
+    #[cfg(feature = "lua")]
+    assert!(results.iter().any(|(m, result)| m.name == "lua_map" && result.is_ok()),
+        "Lua map fingerprints must match the installed image");
     for (module, result) in &results {
         // A build without a list of known native parts leaves that module off.
         assert!(result.is_ok() || module.name == "native", "{}: {result:?}", module.name);
     }
+    #[cfg(feature = "scene")]
+    assert!(results.iter().any(|(m, r)| m.name == "companions" && r.is_ok()));
     #[cfg(feature = "scene")]
     assert!(winmm::camera::scene_supported(true), "scene overlay or carried model did not match");
     assert!(image() != before);
@@ -50,5 +55,18 @@ fn all_modules_fit_together_and_go_without_a_trace() {
         .map(|i| format!("{i:#x}"))
         .collect();
     assert!(left.is_empty(), "changed bytes stayed at {left:?}");
+    #[cfg(feature = "lua")]
+    {
+        assert!(results.iter().any(|(m, result)| m.name == "lua_windows" && result.is_ok()));
+        // Only this test process's private mapping changes. Damage the sprite setter.
+        let rva = 0x23dcb60;
+        unsafe {
+            assert!(memory::write(base + rva, &[before[rva] ^ 1], true));
+            let failure = winmm::lua::windows::game::install(base, build);
+            assert!(memory::write(base + rva, &[before[rva]], true));
+            assert!(failure.unwrap_err().contains("0x23dcb60"));
+        }
+        assert!(image() == before, "a rejected window module left changes behind");
+    }
     println!("CHECKED: {} modules", results.len());
 }

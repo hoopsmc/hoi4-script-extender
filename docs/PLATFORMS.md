@@ -3,8 +3,8 @@
 | Download | For | Holds |
 |---|---|---|
 | `HOI4-Script-Extender-Setup.exe` | Windows x64 | The installer |
-| `hoi4-script-extender-0.3.0-windows-x64.zip` | Windows x64 | `winmm.dll`, examples and docs |
-| `hoi4-script-extender-0.3.0-linux-macos-portable.zip` | Linux and macOS | A Python tool that prepares a second local mod |
+| `hoi4-script-extender-0.4.0-windows-x64.zip` | Windows x64 | `winmm.dll`, examples and docs |
+| `hoi4-script-extender-0.4.0-linux-macos-portable.zip` | Linux and macOS | A Python tool that prepares a second local mod |
 | `SHA256SUMS.txt` | All | Checksums of the three files |
 
 The native Linux and macOS games get **no in-game ability**. Every `hse_` trigger answers no there and on-actions stay idle, so a mod plays its ordinary fallback. A save made with the extender keeps its flags, which have no effect without it.
@@ -15,7 +15,7 @@ Running the Windows version of the game under Proton with the Windows `winmm.dll
 
 ## Abilities
 
-"Yes" means included in the download. Which abilities were seen in a game stands in the State column of [ABILITIES.md](ABILITIES.md).
+"Yes" means included in the download. What was seen in a game stands under "How sure" for each ability, linked from [ABILITIES.md](ABILITIES.md).
 
 | What it does | Trigger | Windows | Linux and macOS |
 |---|---|---|---|
@@ -70,3 +70,15 @@ Running the Windows version of the game under Proton with the Windows `winmm.dll
 | Keep a solo lesson paused across a save | `hse_feature_guide_pause` | Yes | Missing |
 | Pause until a window closes | `hse_feature_pause_hold` | Yes | Missing |
 | Recall a choice in a later campaign | `hse_feature_campaign_memory` | Not in the download, needs your own build | Missing |
+| Write logic in Lua | `hse_feature_lua` | Yes | Missing |
+| Ask the map from Lua | `hse_feature_lua_map` | Yes | Missing |
+| Control windows from Lua | `hse_feature_lua_windows` | Yes | Missing |
+| A click on the map | `hse_feature_map_clicks` | Yes | Missing |
+| The land in the middle of the view | `hse_feature_camera_land` | Yes | Missing |
+| Change the real weather | `hse_feature_state_weather` | Yes | Missing |
+| Colour a river from source to mouth | `hse_feature_river_colour` | Yes | Missing |
+| Map effects by value | `hse_feature_map_values` | Yes | Missing |
+| Mark one division and hold it | `hse_feature_division_mark` | Yes | Missing |
+| Figures beside a marked division | `hse_feature_companions` | Yes | Missing |
+| Point at a button in a lesson | `hse_feature_guide_pointer` | Yes | Missing |
+| Shake the view | `hse_feature_camera_shake` | Yes | Missing |

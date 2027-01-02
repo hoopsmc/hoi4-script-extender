@@ -23,7 +23,7 @@ static ALL: [Module; 3] = [
 #[test]
 fn a_shared_launch_changes_nothing_that_the_checksum_counts() {
     stubs::only_pictures();
-    assert_eq!(modules::PICTURES, ["ground", "water", "time", "insertions"]);
+    assert_eq!(modules::PICTURES, ["ground", "water", "map_values", "time", "insertions"]);
     let on: Vec<_> = unsafe { modules::install(&ALL, 0, &BUILDS[0]) }.iter().map(|(m, _)| m.name).collect();
     assert_eq!(on, ["ground", "insertions"], "no rule module is installed");
 

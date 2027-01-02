@@ -12,6 +12,7 @@ import re
 import struct
 
 FEATURE = "hse_feature_water"
+CHANNEL = "hse_feature_river_colour"
 RIVER_LAST = 11  # rivers.bmp: indices 0 to 11 are river pixels, higher ones are land and sea
 BANK = 2  # pixels on each side. The colours of the provinces have half the map's size.
 
@@ -44,6 +45,8 @@ class Map:
         folder = Path(folder)
         self.provinces = Picture(folder / "provinces.bmp")
         self.rivers = Picture(folder / "rivers.bmp")
+        if self.provinces.bytes != 3 or self.rivers.bytes != 1:
+            raise ValueError("expected 24-bit provinces.bmp and indexed 8-bit rivers.bmp")
         if (self.provinces.width, self.provinces.height) != (self.rivers.width, self.rivers.height):
             raise ValueError("provinces.bmp and rivers.bmp differ in size")
         self.ids, self.sea = {}, set()
@@ -98,10 +101,8 @@ class Map:
             raise ValueError(f"no river at province {province}")
         return found
 
-    def river(self, legs):
-        """legs: (source province, mouth province).
-        Returns {province: place along the river} and the length of the longest way.
-        A place counts back from the sea, so a side river runs with the current into the main one."""
+    def trace(self, legs):
+        """Return just the selected waterways and their seaward ends."""
         river, seaward = set(), []
         for source, mouth in legs:
             to_mouth, _ = self.search(self.touching(mouth))
@@ -122,6 +123,11 @@ class Map:
             river |= path
             if start not in self.search(seaward[:1])[0]:
                 raise ValueError(f"province {source} is not on the river of the first line")
+        return river, seaward
+
+    def river(self, legs):
+        """Count back from the sea so a side river runs into the main one."""
+        river, seaward = self.trace(legs)
         to_sea, _ = self.search(seaward)
         length = max(max(to_sea[pixel] for pixel in river), 1)
         places = {}
@@ -131,6 +137,41 @@ class Map:
             for province in self.around(*pixel) - self.sea:
                 places[province] = min(places.get(province, place), place)
         return places, length
+
+    def course(self, points):
+        """Follow actual connected pixels between explicit junctions."""
+        if len(points) < 2 or not all(p in self.pixels for p in points):
+            raise ValueError("mark at least two points on rivers.bmp")
+        result = set()
+        for start, end in zip(points, points[1:]):
+            distance, before = self.search([start])
+            if end not in distance:
+                raise ValueError(f"no river between {start} and {end}")
+            here = end
+            while here != start:
+                result.add(here)
+                here = before[here]
+            result.add(start)
+        return result
+
+    def channel_mask(self, course):
+        """Cover both banks. A closer, unselected tributary wins its own pixels."""
+        w, h = self.rivers.width, self.rivers.height
+        nearby = [(i, j, i*i + j*j) for i in range(-BANK, BANK+1) for j in range(-BANK, BANK+1)
+                  if i*i + j*j <= BANK*BANK]
+        distance = {}
+        for x, y in course:
+            for dx, dy, d in nearby:
+                p = (x + dx, y + dy)
+                if 0 <= p[0] < w and 0 <= p[1] < h:
+                    distance[p] = min(d, distance.get(p, d))
+        tiles = {}
+        for (x, y), d in distance.items():
+            if any(k <= d and (x+i, y+j) in self.pixels and (x+i, y+j) not in course for i, j, k in nearby):
+                continue
+            key = (y // 8) * ((w + 7) // 8) + x // 8
+            tiles[key] = tiles.get(key, 0) | 1 << (8 * (y % 8) + x % 8)
+        return tiles
 
 
 def read(recipe):
@@ -187,18 +228,65 @@ def compile_(recipe, folder=None):
     return "\n".join(lines) + "\n"
 
 
+def channels(recipe, folder):
+    """Make a sparse 8 by 8 mask of each channel, independent of province colours."""
+    if folder is None:
+        raise ValueError("--channels needs --map")
+    world = Map(folder)
+    if not (1 <= world.rivers.width <= 32768 and 1 <= world.rivers.height <= 32768):
+        raise ValueError("unsupported map dimensions")
+    lines, river, explicit = [], {}, {}
+    for raw in recipe.splitlines():
+        words = raw.partition("#")[0].split()
+        if not words:
+            continue
+        if not lines:
+            if words != ["water", "1"]:
+                raise ValueError("expected water 1")
+            lines.append(f"rivers 1 {world.rivers.width} {world.rivers.height}")
+        elif words[0] == "river":
+            entry = read("water 1\n" + " ".join(words))
+            name, item = next(iter(entry.items()))
+            river.setdefault(name, []).extend(item["river"])
+        elif words[0] == "course" and len(words) >= 4 and re.fullmatch(r"[a-z0-9_]{1,32}", words[1]):
+            if not all(re.fullmatch(r"[0-9]{1,5},[0-9]{1,5}", p) for p in words[2:]):
+                raise ValueError("course NAME X,Y X,Y ... uses top-left pixels on rivers.bmp")
+            points = [tuple(map(int, p.split(","))) for p in words[2:]]
+            explicit.setdefault(words[1], set()).update(world.course(points))
+        else:
+            raise ValueError("--channels accepts river or course lines only")
+    names = sorted(river.keys() | explicit.keys())
+    if not 1 <= len(names) <= 8:
+        raise ValueError("choose one to eight named channels")
+    count = 0
+    for name in names:
+        course = explicit.get(name, set()).copy()
+        if name in river:
+            course.update(world.trace(river[name])[0])
+        tiles = world.channel_mask(course)
+        count += len(tiles)
+        if not tiles or count > 4096:
+            raise ValueError("empty channel or more than 4096 occupied tiles")
+        lines.append("channel " + name + " " + " ".join(f"{n}@{bits:016x}" for n, bits in sorted(tiles.items())))
+    return "\n".join(lines) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("recipe", type=Path)
     parser.add_argument("--map", type=Path, help="the map folder with provinces.bmp, rivers.bmp and definition.csv")
     parser.add_argument("--mod", type=Path, required=True, help="the mod folder that gets the two files")
+    parser.add_argument("--channels", action="store_true", help="trace exact river courses for hse_river_<colour>_<name>")
     args = parser.parse_args()
     try:
-        text = compile_(args.recipe.read_text("utf-8-sig"), args.map)
+        make = channels if args.channels else compile_
+        text = make(args.recipe.read_text("utf-8-sig"), args.map)
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    stub = f"{FEATURE} = {{ hidden_trigger = {{ always = no }} }}\n"
-    for name, content in (("hse/water.txt", text), (f"common/scripted_triggers/{FEATURE}.txt", stub)):
+    feature = CHANNEL if args.channels else FEATURE
+    data = "hse/rivers.txt" if args.channels else "hse/water.txt"
+    stub = f"{feature} = {{ hidden_trigger = {{ always = no }} }}\n"
+    for name, content in ((data, text), (f"common/scripted_triggers/{feature}.txt", stub)):
         path = args.mod / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, "utf-8", newline="\n")

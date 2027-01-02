@@ -18,7 +18,10 @@ def release_sources():
          "examples/waves", "scripts/waves.py", "scripts/zoom.py", "scripts/shared_check.py",
          "examples/water", "scripts/water.py",
          "examples/object", "examples/scenes", "scripts/scenes.py", "examples/camera",
-         "examples/event_controls", "examples/guide", "examples/module.rs"], cwd=ROOT
+         "examples/event_controls", "examples/guide", "examples/module.rs",
+         "examples/lua", "examples/lua_windows", "examples/map_values", "examples/map_clicks",
+         "examples/camera_land", "examples/division_mark", "examples/companions", "examples/faulty", "examples/memory",
+         "scripts/crash.py", "scripts/guide_target.py"], cwd=ROOT
     )
     for raw in tracked.split(b"\0"):
         if raw:
@@ -45,8 +48,8 @@ def main():
     for path in release_sources():
         files[path.relative_to(ROOT).as_posix()] = path
     content = {name: path.read_bytes() for name, path in files.items()}
-    if b"hse_feature_scene_cues" not in content["winmm.dll"]:
-        raise SystemExit("the package needs the scene build: cargo build --release --features scene")
+    if any(name not in content["winmm.dll"] for name in (b"hse_feature_scene_cues", b"hse_feature_lua")):
+        raise SystemExit("the package needs films and Lua: cargo build --release --features scene,lua")
     built = (ROOT / "setup/target/release/HOI4-Script-Extender-Setup.exe").read_bytes()
     if not content["winmm.dll"] or content["winmm.dll"] not in built:
         raise SystemExit("the installer carries another extender: build it after winmm.dll")

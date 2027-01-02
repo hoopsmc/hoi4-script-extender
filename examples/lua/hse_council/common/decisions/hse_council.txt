@@ -1,0 +1,45 @@
+hse_council = {
+	hse_council_reward = {
+		icon = generic_political_discourse
+		cost = 0
+		available = { lua = "council.worth_it" }
+		# The tooltip shows what the council would give today.
+		complete_effect = { lua = "council.reward" }
+		ai_will_do = { factor = 0 }
+	}
+	hse_council_rival = {
+		icon = generic_prepare_civil_war
+		cost = 0
+		complete_effect = { lua = "council.rival" }
+		ai_will_do = { factor = 0 }
+	}
+	hse_council_help = {
+		icon = generic_construction
+		cost = 0
+		fire_only_once = yes
+		complete_effect = { lua = "council.help" }
+		ai_will_do = { factor = 0 }
+	}
+	# A few words need no file.
+	hse_council_short = {
+		icon = generic_research
+		cost = 0
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = hse_council_short_tt
+				lua = "hoi4.get('num_of_factories') > 5"
+			}
+		}
+		complete_effect = {
+			lua = "hoi4.set('hse_council_dice', hoi4.random(6)) hoi4.log('dice', hoi4.get('hse_council_dice'), 'day', hoi4.date().days)"
+		}
+		ai_will_do = { factor = 0 }
+	}
+	# Written on purpose: the log names the file and the line, and the game goes on.
+	hse_council_error = {
+		icon = generic_political_discourse
+		cost = 0
+		complete_effect = { lua = "council.misspelt" }
+		ai_will_do = { factor = 0 }
+	}
+}

@@ -1,0 +1,25 @@
+# Call from the visible lesson. Close and Leave both run hse_guide_leave.
+# A second lesson must not borrow the first one's two-hour timer.
+hse_guide_test = {
+    if = {
+        limit = {
+            is_ai = no
+            hse_feature_guide_pointer = yes
+            NOT = { any_other_country = { is_ai = no } }
+            hse_guide_test_visible = yes
+            NOT = { has_country_flag = hse_guide_open }
+            NOT = { has_country_flag = hse_guide_test_pending }
+        }
+        clr_country_flag = hse_guide_to_menu
+        set_country_flag = { flag = hse_guide_test_pending days = 1 }
+        set_country_flag = { flag = hse_guide_test_armed days = 1 }
+        country_event = { id = hse_guide_test.2 hours = 1 }
+    }
+}
+
+hse_guide_leave = {
+    # The old event consumes pending, even when the lesson has ended.
+    clr_country_flag = hse_guide_test_armed
+    clr_country_flag = hse_guide_open
+    clr_country_flag = hse_guide_to_menu
+}

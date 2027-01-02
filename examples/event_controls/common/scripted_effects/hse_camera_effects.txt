@@ -1,0 +1,6 @@
+hse_shake_stop = {
+    if = {
+        limit = { hse_feature_camera_shake = yes }
+        set_global_flag = hse_camera_shake_stop
+    }
+}

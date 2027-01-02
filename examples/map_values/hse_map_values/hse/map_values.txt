@@ -1,0 +1,5 @@
+# name source per start
+corruption global.hse_demo_corruption 1
+
+# A violet haze over the land that grows with the value.
+haze corruption colour=90,13,115 strength=0.6

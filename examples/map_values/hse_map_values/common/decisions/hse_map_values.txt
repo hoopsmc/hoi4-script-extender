@@ -1,0 +1,17 @@
+hse_map_values_demo = {
+	hse_map_values_spread = {
+		available = { check_variable = { global.hse_demo_corruption < 1 } }
+		fire_only_once = no
+		complete_effect = {
+			add_to_variable = { global.hse_demo_corruption = 0.25 }
+		}
+		ai_will_do = { factor = 0 }
+	}
+	hse_map_values_cleanse = {
+		fire_only_once = no
+		complete_effect = {
+			set_variable = { global.hse_demo_corruption = 0 }
+		}
+		ai_will_do = { factor = 0 }
+	}
+}

@@ -81,7 +81,6 @@ impl GameText {
     pub(crate) fn empty() -> Self {
         Self { inside: [0; 16], length: 0, capacity: 15 }
     }
-
 }
 
 struct State {
