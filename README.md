@@ -192,10 +192,6 @@ available = { lua = "hoi4.get('num_of_factories') > 5" }</pre>
 > [!IMPORTANT]
 > **Open beta 1.20.3.** Version 0.4.0 runs on Windows x64 with the Hearts of Iron IV **1.20.3.0.bb4c (9926)** Steam open beta. Other builds leave the extensions off. Back up your saves first. The Linux and macOS download is a [small preparation tool](docs/PLATFORMS.md) with no in-game abilities.
 
-In a shared game every player needs the same version of the extender and the same mods. Multiplayer is unverified. Changes to files as the game reads them may affect the checksum.
-
-Shared games disable rules, films and Lua. [Visual mode](docs/MULTIPLAYER.md) leaves trigger files unchanged and displays local map effects from existing flags. Joining a player without the extender and staying in sync remain unverified.
-
 ## A mod in ten lines
 
 Give a country one percentage point of war support after each land battle it wins. Save this as `common/on_actions/my_battles.txt` in your mod.

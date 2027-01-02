@@ -7,7 +7,7 @@ complete_effect = { lua = "council.reward" }
 available = { lua = "hoi4.get('num_of_factories') > 5" }
 ```
 
-**Experimental, Windows x64, game 1.20.3.0.bb4c (9926), single player.** The download has it from version 0.4.0. To build it yourself in PowerShell: `$env:CARGO_PROFILE_RELEASE_PANIC='unwind'; cargo build --release --locked --features scene,lua`. What was seen in the game stands under [Lua in the ability list](abilities/lua.md). In a shared game effects do nothing and triggers say no.
+**Experimental, Windows x64, game 1.20.3.0.bb4c (9926).** The download has it from version 0.4.0. To build it yourself in PowerShell: `$env:CARGO_PROFILE_RELEASE_PANIC='unwind'; cargo build --release --locked --features scene,lua`. What was seen in the game stands under [Lua in the ability list](abilities/lua.md). In a shared game effects do nothing and triggers say no.
 
 ## Start
 

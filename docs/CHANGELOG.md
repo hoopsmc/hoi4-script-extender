@@ -4,7 +4,7 @@
 
 Windows x64, Hearts of Iron IV 1.20.3.0.bb4c (9926). Another game build leaves the extender off. Back up your saves before updating.
 
-[Lua in your script files](LUA.md): one line in an effect or a trigger calls a Lua function of your mod. It reads and sets variables, runs the game's own effects and triggers, writes its own tooltip and [asks the map](LUA.md#ask-the-map) for neighbours, distances, roads and connected regions. Single player only.
+[Lua in your script files](LUA.md): one line in an effect or a trigger calls a Lua function of your mod. It reads and sets variables, runs the game's own effects and triggers, writes its own tooltip and [asks the map](LUA.md#ask-the-map) for neighbours, distances, roads and connected regions.
 
 [Windows from Lua](LUA.md#windows): clicks, hover, wheel, keys, labels and pictures of a named control, in a window of the game or of a mod.
 
